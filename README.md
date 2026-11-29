@@ -1,21 +1,31 @@
 # Arcus Signal
 
-Arcus Signal is the notification backend for Project Arcus / SkyAware. It runs as two Vapor executables:
+**Lifecycle: Legacy / Deprecated**
 
-- `Run`: API process for HTTP endpoints
-- `RunWorker`: worker process for queue consumption + ingestion scheduling
+Arcus Signal is the existing backend supporting SkyAware's weather intelligence and location-aware notification delivery.
 
-## Overview
+Arcus Forge is the strategic successor and future foundation of the Arcus backend platform. Signal remains responsible for its existing functionality until those responsibilities are explicitly transferred through verified migrations.
 
-Arcus Signal ingests active NWS CAP alerts from `api.weather.gov`, stores immutable revision records, maintains a canonical alert series snapshot, and dispatches downstream targeting work through queue lanes.
+Deprecation does not imply decommissioning, completed migration, or a change in production routing.
 
-Current ingestion flow:
+## Responsibilities
 
-- Persist revision records idempotently by CAP message URN.
-- Resolve/merge referenced revisions into a canonical series.
-- Compute and persist geolocation coverage (`GeoShape` JSONB + H3 cells/hash).
-- Use a durable outbox table for ingest -> target queue handoff.
-- Keep queue processing split across named lanes (`ingest`, `target`, `send`).
+- NWS alert ingestion, canonical revision management, and geographic coverage.
+- SPC mesoscale discussion ingestion and coverage.
+- Installation identity, authentication, consent, and presence management.
+- Location-aware notification targeting, reconciliation, and APNs delivery.
+- Storm Setup weather intelligence through HRRR acquisition and Anvil integration.
+- Current air quality through AirNow.
+- Operational monitoring and recovery.
+
+## Runtime
+
+Signal runs as two Vapor executables sharing PostgreSQL and Redis:
+
+- `Run`: HTTP API and request-scoped services.
+- `RunWorker`: Background processing, ingestion scheduling, targeting, and notification delivery.
+
+See the [Arcus ecosystem documentation](https://github.com/justinrooks/Prompt_Fu/blob/main/docs/arcus/README.md) for system responsibilities and backend evolution, and the [Signal documentation index](docs/README.md) for local architecture and contracts.
 
 ## Local SwiftPM
 
@@ -128,9 +138,9 @@ Publishing an image does not deploy it. Production deployment remains a separate
 
 After publishing a stable GitHub Release and waiting for its versioned GHCR image to succeed:
 
-1. SSH to the Arcus Signal server.
-2. Run `./install v1.1.0` with the release version to deploy.
-3. Verify API and worker health.
+1. On the deployment host, create and validate a fresh backup of the production database following the [release skill](.agents/skills/arcus-signal-release/SKILL.md).
+2. Run `./install vMAJOR.MINOR.PATCH` once with the explicitly approved release version and `ARCUS_RELEASE_BACKUP_FILE` set to that archive's absolute path. Stop on failure and inspect the deployment record.
+3. Verify the saved image selection and API/worker health, then immediately run the release observer using the deployment record. Assess downstream ingestion, queue and delivery evidence before declaring success.
 
 The installer pulls the requested version before starting the application and uses that same image tag for both API and worker. After image and HTTP health checks pass, it atomically saves a final `ARCUS_SIGNAL_IMAGE_TAG=<tag>` assignment in `.env`, preserving other contents, ownership, and permissions. Later successful releases replace that final assignment. This keeps ordinary Compose recreations on the deployed version. Earlier failed phases leave the previous saved tag unchanged. Preflight blocks downgrades. Recovery with an older image requires a separately approved procedure compatible with the already migrated database; changing images does not revert schema or data.
 
@@ -139,6 +149,8 @@ The installer pulls the requested version before starting the application and us
 The repository-local Codex skill at `.agents/skills/arcus-signal-release/SKILL.md` accepts an explicit request such as `release v1.4.2` as authorization to install that version once and observe the result. It uses direct Docker access; no `sudo` is required when the invoking account can reach the Docker daemon. Runtime execution approvals still apply.
 
 `./install vMAJOR.MINOR.PATCH` runs preflight, saves a baseline, pulls and verifies the requested image, checks packaged binaries, runs production migrations, verifies the schema, and replaces only API/worker. Existing PostgreSQL and Redis must already be healthy. The checkout must have no tracked modifications. Python 3 and a writable regular `.env` file and parent directory are required; symlinked `.env` files are rejected before deployment. The installer writes a private run directory under `${TMPDIR:-/tmp}` and prints its `deployment.json` path, including the failed phase, migration state, and `persistedTag`. A save or saved-configuration verification failure after rollout remains a failed deployment; inspect the record before any approved recovery. It never retries or rolls back automatically.
+
+The agent-guided release workflow creates and validates a fresh production database backup before installation. It retains all backups on failure or incomplete observation and prunes older release archives only after all release checks pass, following the release skill's retention safeguards. The installer itself does not create a backup.
 
 Preflight checks a published stable GitHub release and accessible GHCR image. It requires an existing readable PostgreSQL custom/tar archive: by default the newest readable `*.dump` in `~/backups/arcus-signal`. Override with `ARCUS_RELEASE_BACKUP_FILE` or `ARCUS_RELEASE_BACKUP_DIR`; `ARCUS_RELEASE_BACKUP_MAX_AGE_HOURS` defaults to 24. A readable archive is not proof of a tested restore. `./tools/release-preflight.sh vMAJOR.MINOR.PATCH` checks readiness independently without pulling or starting anything.
 
@@ -161,8 +173,8 @@ The observer captures sanitized snapshots immediately and at **2, 7, and 12 minu
 
 `./tools/release-snapshot.sh --json` remains available for standalone read-only evidence; add `--expected-tag vMAJOR.MINOR.PATCH`, `--since YYYY-MM-DDTHH:MM:SSZ` (optional fractional seconds), `--attributable-since UTC_TIMESTAMP` to retain overlapping deliveries separately, or `--output /existing/private/directory/snapshot.json`. Docker access/inspection errors are collection failures, not missing services. `/health` alone does not verify downstream ingestion or delivery. Helpers return 0 for passed, 1 for attention, 2 for invalid invocation, 3 for unavailable prerequisites/collection, and 4 for unsafe/failed state.
 
-`MESO_NOTIFICATIONS_ENABLED` must remain explicitly false on both API and worker through v1.4.1 and later releases until the separately approved app cutover. This workflow does not publish releases, create backups, enable meso delivery, or perform automatic rollback/schema repair.
+Mesoscale notification delivery defaults to disabled. Changes to `MESO_NOTIFICATIONS_ENABLED` require separate cutover authorization and verification of server and client readiness. Follow the [release skill](.agents/skills/arcus-signal-release/SKILL.md) for gate transitions, deployment verification, and rollback requirements. Publishing or deploying a release does not independently authorize enabling meso delivery. The release workflow does not publish releases or perform automatic retry, rollback, or schema repair.
 
-## Endpoint Docs
+## Documentation
 
-Detailed endpoint behavior, validation rules, and examples are documented in [docs/api-endpoints.md](docs/api-endpoints.md).
+Start with the [Signal documentation index](docs/README.md). Detailed endpoint behavior, validation rules, and examples are documented in [docs/api-endpoints.md](docs/api-endpoints.md).

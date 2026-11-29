@@ -1,0 +1,40 @@
+# Signal Documentation
+
+Signal is the legacy/deprecated Arcus backend. Its local specifications remain authoritative for its existing responsibilities until explicit ownership transfer. Use this index to find the relevant knowledge rather than loading every document.
+
+## Shared context
+
+- [Prompt_Fu knowledge index](https://github.com/justinrooks/Prompt_Fu/blob/main/docs/README.md): shared engineering guidance and capability discovery.
+- [Engineering principles](https://github.com/justinrooks/Prompt_Fu/blob/main/docs/engineering.md): shared engineering judgment.
+- [Arcus ecosystem](https://github.com/justinrooks/Prompt_Fu/blob/main/docs/arcus/README.md): cross-system responsibilities and integration boundaries.
+
+## Signal-owned specifications
+
+| Document | Scope |
+| --- | --- |
+| [Architecture](architecture.md) | Runtime roles, persistence, processing, delivery, and implementation invariants. |
+| [API endpoints](api-endpoints.md) | Endpoint contracts, validation, and examples. |
+| [Device enrollment](device-enrollment.md) | Installation identity and authentication. |
+| [HRRR pressure profiles](hrrr-pressure-profile.md) | Pressure-profile acquisition and processing. |
+
+Verify current behavior against source and tests. Existing documents may require reconciliation; historical plans do not override implemented contracts or accepted decisions.
+
+## Operation and verification
+
+- [Repository README](../README.md): local setup, configuration, and release overview.
+- [Agent guide](../AGENTS.md): local working agreements, build/test safeguards, and context discovery.
+- [Release skill](../.agents/skills/arcus-signal-release/SKILL.md): authorized deployment, backup, verification, and recovery safeguards.
+- [NWS ingestion replay](replay-ingest-runbook.md): replay procedures.
+- [Meso notification test runbook](meso-notification-test-runbook.md): controlled notification verification.
+- [SQL queries](Sql/): operational and diagnostic queries; verify applicability before execution.
+- [Postman collection](postman/arcus-signal.postman_collection.json): API testing examples.
+- [Audits](audits/): quality, regression, and historical review evidence; not a current contract.
+- [Release notes](../release/CHANGELOG.md): version history.
+
+## Historical and recovery evidence
+
+[Epics and stories](epics-stories.md), [planning records](plans/), [earlier design plans](superpowers/plans/), [event cleanup proposal](event-cleanup-strategy.md), [journal](../Journal.md), and [lessons](../tasks/lessons.md) are supporting evidence for recovering rationale, acceptance semantics, and operational lessons. Do not treat historical proposals, progress statements, or obsolete mechanisms as current requirements without verification.
+
+GitHub issues and pull requests own implementation scope, execution history, and validation evidence. Source and tests establish implementation evidence; they do not independently establish live production behavior.
+
+Keep Signal-owned contracts and operational knowledge here, and link to shared knowledge in Prompt_Fu. Successor planning may reference Signal's recovered behavior without prescribing Forge's implementation or asserting an ownership transfer.

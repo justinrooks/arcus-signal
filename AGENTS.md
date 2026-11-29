@@ -1,44 +1,30 @@
 # Arcus Signal Agent Guide
 
-## Project Overview
+## Repository Context
 
-Arcus Signal is the server backend for SkyAware / Project Arcus. Its v1 mission is to send timely, location-targeted APNs alerts for:
+Arcus Signal is the legacy/deprecated Vapor backend supporting SkyAware's weather intelligence and location-aware notification delivery. Arcus Forge is its strategic successor. Signal's deprecation does not relax its correctness, security, or operational requirements. Do not assume that migration, cutover, or retirement has occurred.
 
-- NWS watches/warnings (TOR, SVR, FF)
-- SPC Mesoscale Discussions (next ingestion step after NWS stub)
+## Knowledge Discovery
 
-The backend is intentionally split into two runtime roles:
+- Start with [Prompt_Fu's knowledge index](https://github.com/justinrooks/Prompt_Fu/blob/main/docs/README.md) for shared guidance and applicable capabilities, and [engineering principles](https://github.com/justinrooks/Prompt_Fu/blob/main/docs/engineering.md) for engineering decisions.
+- Consult the [Arcus ecosystem documentation](https://github.com/justinrooks/Prompt_Fu/blob/main/docs/arcus/README.md) for cross-system responsibilities, vocabulary, and integration boundaries.
+- Start with the [Signal documentation index](docs/README.md) for Signal-owned architecture, specifications, API contracts, domain invariants, and operational procedures. Read the relevant documents, not the entire collection.
+- [Architecture](docs/architecture.md) describes the living implementation contracts, including pipeline flow, database invariants, notification composition, queue lanes, and concurrency caps. Verify consequential claims against source and tests. Consult issues and pull requests for accepted decisions, rationale, and regression evidence.
+- [Historical epics and stories](docs/epics-stories.md) and planning records are supporting evidence, not current specifications. Do not treat their stored-payload, retry, or exactly-once language as the production contract.
 
-- `Run` (`api` container): HTTP endpoints and enqueue-only behavior
-- `RunWorker` (`worker` container): queue workers, ingestion scheduler, targeting, and APNs delivery pipeline
+Prompt_Fu owns shared context; Signal owns its local specifications and implementation knowledge. Link across these layers instead of duplicating guidance. Forge may consume Signal's recovery evidence without transferring ownership prematurely.
 
-This solution is implemented with Vapor. For all feature work, architecture changes, and operational behavior, default to official Vapor documentation and Vapor best practices.
+## Local Engineering Invariants
 
-## Arcus Signal — Canonical Specs
+- Default to official Vapor documentation and Vapor best practices for feature work, architecture changes, and operational behavior.
+- Keep the two runtime roles separate: thin entrypoints in `Sources/Run` and `Sources/RunWorker`, shared wiring in `Sources/App`. Use protocol-based services for dependency injection and testability (for example, `NWSIngestService`).
+- Only `RunWorker` starts queue consumers and scheduled ingestion. Its HTTP listener is for health and internal/ops endpoints. The API never sends APNs directly; targeting writes durable outbox intents, and delivery remains worker-owned.
+- Prefer idempotent jobs, database-enforced uniqueness, and start/end/error logging. Preserve the per-installation, at-most-one ledger claim boundary and compose candidate-specific notification copy after a successful claim, at send time.
+- Do not introduce server-side latitude/longitude storage unless explicitly requested.
+- Keep environment-driven configuration explicit. Missing `REDIS_URL` or `DATABASE_URL` fails startup outside development/testing. Development/testing may use local Redis and Postgres fallbacks with warnings. See [README](README.md) for configuration and queue tuning defaults.
+- Keep the API/worker split, Vapor Queues with Redis, and Fluent/PostgreSQL persistence consistent with the [architecture](docs/architecture.md). Use an explicit Compose image tag.
 
-Before making changes, read:
-
-- docs/architecture.md
-- docs/epics-stories.md
-
-Treat `docs/architecture.md` as the living source of truth. `docs/epics-stories.md` is a historical planning artifact; preserve it as a record, but do not treat its stored-payload, retry, or exactly-once language as the production contract.
-
-Use the living architecture document for:
-
-- pipeline flow (ingest → target → outbox → send)
-- DB invariants (including the per-installation, at-most-one ledger claim boundary)
-- notification content composition (compose candidate-specific copy after a successful ledger claim, at send time)
-- queue lanes and concurrency caps
-
-## Working agreements
-
-- Prefer idempotent jobs and DB-enforced uniqueness.
-- Never send APNs directly from targeting; write to outbox.
-- Do not introduce server-side lat/lon storage unless explicitly requested.
-- Keep solutions, code, and suggestions as simple as possible. We are iterating and building
-- Don't over engineer, over architect, or over design solutions or suggestions.
-
-## Arcus-Signal Slice Boundaries
+## Implementation Slice Boundaries
 
 For Vapor server work, prefer slices around one of:
 
@@ -52,31 +38,7 @@ For Vapor server work, prefer slices around one of:
 
 Stop before mixing route changes, persistence changes, notification behavior, and refactors in the same pass unless explicitly requested.
 
-## Key Architecture Decisions
-
-- Two executables, one shared `App` module.
-- Queue-backed background processing via Vapor `Queues` + Redis backend.
-- Shared relational persistence via Vapor Fluent + PostgreSQL for both runtime roles.
-- `REDIS_URL` is the canonical queue backend config. No silent non-dev fallback.
-- `DATABASE_URL` is the canonical Postgres config. No silent non-dev fallback.
-- Worker-only Vapor Queues scheduled job dispatches ingestion jobs every 60 seconds.
-- Health endpoints are separate per process (`GET /health`).
-- API never sends APNs directly. Push delivery stays worker-owned.
-
-## Conventions and Patterns
-
-- Thin entrypoints in `Sources/Run` and `Sources/RunWorker`.
-- Shared wiring in `Sources/App`.
-- Protocol-based services for dependency injection and testability (example: `NWSIngestService`).
-- Queue jobs are idempotent and log start/end/error.
-- Keep environment-driven configuration explicit and fail fast for production-like runs.
-- Worker queue concurrency is explicit (`QUEUE_WORKER_COUNT`, default `1`).
-- Redis queue pool size is explicit (`REDIS_POOL_MAX_CONNECTIONS`, default `8`).
-- Redis pool lease timeout is explicit (`REDIS_POOL_CONNECTION_TIMEOUT_SECONDS`, default `30`).
-- Worker startup grace is explicit (`WORKER_STARTUP_GRACE_SECONDS`, default `5`).
-- Dev/testing Postgres fallback knobs are explicit (`DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `DATABASE_NAME`).
-
-## Build and Run
+## Build and Test
 
 ### SwiftPM
 
@@ -102,16 +64,7 @@ Expected ports:
 - Redis: `6379`
 - Postgres: `5432`
 
-## Quirks and Gotchas
-
-- Worker scheduler and queue consumers are intentionally started only in `RunWorker`.
-- `RunWorker` still binds HTTP for health checks, but should expose only internal/ops endpoints.
-- In `development`/`testing`, queue config defaults to `redis://127.0.0.1:6379` with a warning when `REDIS_URL` is absent.
-- In `development`/`testing`, DB config defaults to local Postgres values with a warning when `DATABASE_URL` is absent.
-- In non-dev environments, missing `REDIS_URL` is an immediate startup failure.
-- In non-dev environments, missing `DATABASE_URL` is an immediate startup failure.
-
-### Docker runtime dependencies
+## Docker Runtime Dependencies
 
 - When adding a Swift import or package that uses a native shared library,
   update the final runtime stage of `Dockerfile` with the required OS package.
