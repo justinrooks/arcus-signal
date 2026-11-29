@@ -295,7 +295,7 @@ The recovered boundaries are characterized by [`NWSIngestPersistenceFlowTests.sw
 
 ## Device installation authority
 
-Device enrollment and authenticated v2 mutations use the ArcusCore 0.6.0 contract. See [Installation enrollment and authenticated device writes](device-enrollment.md) for verifier persistence, transactional authorization, the temporary v1 compatibility boundary, and the required server-before-client deployment order. Claimed installations reject all v1 writes; enrollment and every device mutation serialize at the installation UUID, including before a delivery row exists.
+Installation identity is independent of credential authority, APNs binding, consent and presence. See [Installation identity, enrollment and authenticated device writes](device-enrollment.md) for the canonical enrollment and authority contract across v1–v4, serialization guarantees, temporary compatibility, and recovery safeguards. Claimed installations reject all v1 mutations; enrollment and every client device mutation serialize at the installation UUID, including before a delivery row exists.
 
 ## V3 installation consent
 

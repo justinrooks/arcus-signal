@@ -14,7 +14,7 @@ Signal is the legacy/deprecated Arcus backend. Its local specifications remain a
 | --- | --- |
 | [Architecture](architecture.md) | Runtime roles, persistence, processing, delivery, and implementation invariants. |
 | [API endpoints](api-endpoints.md) | Endpoint contracts, validation, and examples. |
-| [Device enrollment](device-enrollment.md) | Installation identity and authentication. |
+| [Installation identity and authority](device-enrollment.md) | Identity, credential enrollment, authenticated device writes, legacy compatibility, deployment and recovery safeguards. |
 | [HRRR pressure profiles](hrrr-pressure-profile.md) | Pressure-profile acquisition and processing. |
 
 Verify current behavior against source and tests. Existing documents may require reconciliation; historical plans do not override implemented contracts or accepted decisions.
