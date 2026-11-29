@@ -1,6 +1,6 @@
 # Installation identity, enrollment and authenticated device writes
 
-This document owns Signal's installation identity and authority contract. For consent ordering, presence and targeting behavior, see [architecture](architecture.md). The successor planning notes below distinguish durable guarantees from Signal's temporary rollout mechanisms.
+This document owns Signal's installation identity, authority, accepted consent and geographic presence contracts. For targeting and delivery mechanics, see [architecture](architecture.md). The successor planning notes below distinguish durable guarantees from Signal's temporary rollout mechanisms.
 
 ## Installation identity and state ownership
 
@@ -71,9 +71,99 @@ Signal enforces migration reversal safety: the emptiness check and schema deleti
 
 A successor migration or backup restore must account for already acknowledged bindings. Restoring an earlier snapshot may lose accepted authority; this is a migration/recovery risk, not an existing automated restore safeguard. Recovery must preserve the security commitments made to clients or keep affected writes unavailable until a safe recovery is established.
 
+## Accepted consent
+
+SkyAware owns current user intent and observed OS authorization; Signal owns the accepted server-side snapshot and enforces it. Authentication proves caller authority, not the ordering of that caller's intent. Before v3, both preferences and location uploads could overwrite consent, allowing delayed authenticated requests to restore superseded permissions. Client pre-send checks cannot recall in-flight HTTP. [Signal #379](https://github.com/justinrooks/arcus-signal/issues/379) therefore separates consent from geographic presence and establishes monotonic acceptance. Signal originally adopted ArcusCore 0.7.0 for the v3 contracts.
+
+The complete consent snapshot contains exactly four required fields:
+
+| Field | Meaning |
+| --- | --- |
+| `isSubscribed` | Notification subscription. |
+| `mesoNotificationsEnabled` | Explicit meso notification preference. |
+| `locationSharingEnabled` | Permission to share location with the backend. |
+| `locationAuthorization` | Reported Core Location authorization: always, whenInUse, denied, restricted, notDetermined or unknown; not iOS notification permission. |
+
+Only preferences write consent and APNs binding. Location writes observation evidence, ordered by capture time, never consent or binding; activity writes only the daily activity fact. Preference acceptance may invalidate geography as a privacy enforcement action. APNs tokens, client metadata, geographic freshness and activity are not consent revision inputs. Consent is necessary but insufficient for delivery eligibility.
+
+### Consent revisions and acknowledgment
+
+The approved client contract ([SkyAware #798](https://github.com/justinrooks/project-arcus/issues/798)) requires one durable installation-scoped revision authority tied to the installation UUID, starting at 1 with a positive signed 64-bit integer. Increment only when the four-field snapshot changes; persist the snapshot and revision together before sending. Retries, restarts, token/metadata changes and location uploads do not independently increment it. Fail closed on overflow or loss/corruption of previously established revision state; never relabel old queued consent with a new revision. Existing user settings remain the source of user intent; the persisted revision snapshot is ordering evidence, not another settings authority. These are approved client obligations, not independently verified client implementation in this document.
+
+`POST /v3/devices/preferences` and its Signal `/api` alias compare consent atomically under installation authority. The server accepts any valid first or higher revision; contiguous numbering is not required.
+
+| Incoming revision | HTTP / status | Effect |
+| --- | --- | --- |
+| First or higher | 200 accepted | Replace the complete snapshot and revision. |
+| Equal, identical four-field snapshot | 200 unchanged | Preserve consent; may refresh delivery binding, metadata and reconciliation eligibility. |
+| Equal, conflicting snapshot | 409 | No mutation. |
+| Lower | 200 stale | No mutation, including binding, metadata, presence and reconciliation; return current accepted revision and ownership. |
+
+Malformed fields return 400; invalid authority returns 401 for otherwise valid protected requests. The response contains `status`, `acceptedConsentRevision`, `receivedAt` (ISO-8601 UTC) and `serverOwnsMesoNotificationDelivery` (Boolean). Clients must compare the acknowledgment and status with their current durable local revision before applying side effects; an HTTP 200 is not proof the submitted snapshot was applied. Stale responses must not overwrite current local ownership.
+
+Omitted/null `apnsDeviceToken` preserves both token and environment; a nonempty supplied token updates both, and empty/whitespace token is invalid. Environment is required even when the token is omitted. Required platform/version metadata is independent of consent equality. Tokenless initialization stores an empty binding (excluded from targeting). Consent revisions do not order APNs token freshness independently.
+
+Signal stores nullable `consent_revision` and `location_sharing_enabled` (true default/backfill for unversioned rows). The first accepted v3 consent atomically establishes the permanent protocol floor; failed attempts do not promote. V1/v2 mutations then fail even with valid bearer authority, while v2 enrollment remains available. V3 activity and v3/v4 location require initial accepted v3 consent (409 if absent). The migration refuses reversal with any promoted installation under an exclusive table lock. Do not roll back to a binary unaware of the floor. The compatibility floor is Signal's transitional mechanism; the invariant is that no unversioned writer can bypass revisioned consent.
+
+## Location evidence revocation and restoration
+
+Effective location permission requires both accepted sharing and granted Core Location authorization (always or whenInUse). On an accepted transition into or out of effective permission, or initially disallowed consent with no fence, Signal persists `location_evidence_not_before` as the maximum of the previous fence, current server time sampled after acquiring installation authority, and previously accepted capture time (including permitted future skew).
+
+Clear H3 identity/resolution, county, forecast-zone, fire-zone and geographic labels; set the scheme to ugc-only while preserving capture watermark and other observation metadata. A location observation is ignored while permission is disallowed. After restoration, observations at or before the fence are stale; only strictly newer evidence can restore geography, subject to other acceptance rules. Neither outcome creates presence or reconciliation mutations. Restoration is not reuse of old geography.
+
+Ordinary subscription, meso preference, APNs binding, granted-to-granted authorization changes and identical consent retries do not advance the fence solely because of those changes. Subscription-only opt-out suppresses delivery but retains geography. The fence also excludes previously loaded candidates after claim even when permission has subsequently been restored.
+
+Rejected alternatives: checking current consent/freshness alone revives old geography after restoration; clearing geography alone allows replay; deleting presence loses the capture watermark; server-time-only fences miss accepted future-skewed captures; sampling time before the lock can precede the transition actually observed. Signal cannot reconstruct unobserved consent history.
+
+The additive fence migration backfills currently revoked promoted installations and clears their geography, preserving legacy geography. It uses PostgreSQL clock_timestamp() after the DDL lock wait, not transaction-start now(), and includes the prior accepted capture. Reversal refuses any populated fence under an exclusive table lock. Preserve the boundary in both API and worker binaries; do not roll back to binaries unaware of it.
+
+## Geographic presence
+
+### Presence ordering and timestamp ties
+
+V3/V4 location writes authorize and compare capture times under the same installation transaction lock, including first presence creation. Location uses the capture timestamp, not a location revision, and never writes consent, binding or client metadata. Valid observations return 200 with `status: accepted | stale | ignored` and ISO-8601 `receivedAt`; stale/ignored are not successful persistence. Capture timestamps more than five minutes ahead of request-time server time are rejected. Shared payload validation requires paired H3 fields for H3 scheme; incomplete required H3 fields fail without refreshing old presence.
+
+V1–V3 retain legacy equal-time acceptance-order and patch semantics. V4 compares at PostgreSQL microsecond storage precision (ingress truncation and recovery of persisted tick). Strictly older captures return stale with no mutation or reconciliation. Equal captures with conflicting scheme, supplied H3 identity/resolution or already accepted UGC code return stale. Compatible equal captures can refresh receipt metadata and fill missing enrichment, preserving omitted fields; unchanged targeting creates no extra intent. Labels are enrichment metadata. When capture chronology cannot be distinguished, first accepted geography wins. Clients should preserve fractional seconds; both fractional and whole-second ISO-8601 captures are accepted. This protects whole-second collisions and sub-database-precision ties.
+
+### V4 observation-only presence
+
+`POST /v4/devices/location-snapshots` (and Signal's `/api` alias) uses the v3 location payload and acknowledgment, existing enrollment credential, installation lock and initialized v3 consent. V4 is the current observation contract.
+
+UGC codes and labels belong to the accepted capture, not its H3 cell. Every strictly newer V4 capture, even within the same H3 cell, or accepted change of scheme/supplied H3 identity/resolution clears previous UGC codes and labels before applying supplied enrichment. Omitted enrichment is unknown for the new capture. Compatible same-capture retries can fill missing codes and preserve omitted fields. Changing a county or fire-zone code clears its old label before applying a supplied label. Older or conflicting equal captures cannot revive old geography.
+
+An installation may cross a UGC boundary inside an unchanged H3 cell. Retaining prior enrichment would make incorrect geography appear fresh. Independent H3-only capture followed by same-capture enrichment provides immediate H3 matching; UGC-only and unsupported-geometry alerts must wait for current enrichment. When enrichment changes usable targeting, durable reconciliation discovers still-active alerts even if they predate enrichment. Identical compatible retries do not duplicate intents; alerts ending/expiring before enrichment are not recovered by active-alert reconciliation. This is a correctness-over-coverage choice, not a guarantee of notification delivery.
+
+Signal may retain H3 columns when accepting a newer ugc-only capture, but H3 matching requires the h3 scheme, resolution 8 and a cell match. This storage artifact need not be reproduced. No geocoder, NWS lookup, new DTO or schema migration was needed for V4's capture-scoped semantics.
+
+Historical deployment constraints: deploy compatible Signal before SkyAware v3 (verify old routes then new isolated v3 behavior); enable SkyAware 1.5 independent H3-only presence explicitly with V4 and authenticated payload/acknowledgment validation, never fallback to V3. Signal #406 ordering coverage includes V4. Deploy Signal #412 to every API instance before SkyAware #874 fractional timestamp correction, and Signal #414 to every API instance before SkyAware LOC-16 (#878) capture-scoped enrichment release. Do not roll back the ordering safeguard while V4 writers rely on it. These are release sequencing requirements, not evidence of deployment or physical-device/APNs behavior. Global legacy retirement remains separate.
+
+## Location freshness and eligibility
+
+Age is max(0, evaluation time minus capturedAt), not receipt time, last-seen time, client-reported age, or preference sync time. Replaying the same observation cannot extend freshness. Use the shared policy in reconciliation and notification delivery:
+
+| Authorization | Fresh | Degraded | Stale |
+| --- | --- | --- | --- |
+| Always | 0–6h inclusive | >6h through 24h inclusive | >24h |
+| When In Use | 0–2h inclusive | >2h through 24h inclusive | >24h |
+| Denied, restricted, notDetermined, unknown | Never | Never | Always |
+
+Fresh and degraded may proceed; stale does not authorize delivery. The model balances continued warning coverage against declining geographic confidence; exact original empirical calibration of the thresholds is not established. Preserve current thresholds as the initial Forge policy baseline; deliberate future policy changes require evidence.
+
+Freshness alone is not eligibility. Active/subscribed/sharing installations require a nonempty APNs binding, applicable geographic evidence, matching product, and product-specific consent/gates/lifecycle. Reconciliation uses the shared usability/freshness policy before discovering active matches. Actual H3 matching requires scheme h3 and resolution 8. Reconciliation's fingerprint tracks H3 cell and UGC codes; detailed trigger and discovery guarantees belong to the targeting specification.
+
+## Downstream consent enforcement
+
+Location admission, current-state reconciliation, candidate matching/freshness evaluation, ledger claim and post-claim consent checks are distinct. The ledger establishes an exclusive delivery claim, not unconditional permission to send. NWS and meso send jobs re-read accepted consent after initial and retry claims, before APNs invocation. Missing installations fail closed, including legacy. For promoted installations the recheck requires active/subscribed/sharing, granted location authorization, candidate capture strictly after any fence, exact current nonempty token and environment, and explicit meso preference for meso delivery. It is not a full second geographic matching operation. Signal's unpromoted legacy exception returns true for an existing installation; it is not a successor requirement.
+
+Denied eligibility completes the claim as failed without sending (ConsentRevokedBeforeSend). A failed eligibility read marks the claim retryable (ConsentEligibilityReadFailed), without sending; bounded retry and completion ownership are detailed in [architecture](architecture.md). Freshness exclusions precede initial delivery claims; NWS stale candidates that reach the decision boundary can record a missed decision, not an APNs failure. No database transaction spans APNs; already started requests cannot be recalled. This does not guarantee that every concurrent change between the last check and invocation is observed.
+
+For v3 preference responses, `serverOwnsMesoNotificationDelivery` is computed from the runtime rollout gate, accepted explicit meso preference, active/subscribed/sharing installation, granted authorization, nonempty binding and usable fresh/degraded resolution-8 H3 presence. UGC-only is insufficient. Same-revision responses may refresh this decision; stale responses describe current accepted state. The acknowledgment conveys configured responsibility at evaluation, not worker health, APNs success or receipt. The owner reported enabled and working production meso delivery on 2026-11-29; this is owner-reported operational context, not independently verified deployment evidence or a change to the default gate.
+
 ## Successor considerations
 
 Owner direction recorded during Signal knowledge recovery (2026-11-29): Forge will use the new installation paths only, without Signal's unauthenticated v1 mutation routes or temporary legacy first-claim compatibility. Preserve accountless identity, credential authority, atomic acceptance, consent and notification continuity, and regression guarantees rather than copying Signal's table layout or original overlap sequence.
+
+The owner also confirmed that the current Signal API versions establish Forge's endpoint baseline (current v2 enrollment, v3 preferences/activity and v4 location; superseded device mutation versions are not required). The complete endpoint inventory and compatibility decisions are addressed in the API contract review; this does not decide alias support or public weather API retirement.
 
 The owner also indicated trust-on-first-use is a likely approach for the Forge transition. This is a planning preference, not an approved transfer protocol: initial enrollment on new paths must be distinguished from legacy compatibility or replacement of established claims. Credential/installation data transfer, proof requirements for existing identities, ledger continuity, recovery and routing remain to be decided. No Forge implementation, deployment or ownership transfer is asserted. Cross-system decisions should be reconciled with Prompt_Fu when the migration contract is agreed.
 
@@ -86,5 +176,13 @@ The owner also indicated trust-on-first-use is a likely approach for the Forge t
 - [InstallationCredentialControllerTests](../Tests/AppTests/InstallationCredentialControllerTests.swift): `enrollmentContract`, `malformedEnrollment`, `failedEnrollment`, `protectedMutationMatrix`, `ownerWriteEffects`, `populatedStateRejectsOverwrite`, `legacyClaimAndAuthorizedWrites`, `legacyBoundary`, `claimVersusLegacyWrite`, `concurrentClaims`, `additiveMigration`, `populatedMigrationRevertPreservesAuthority`. Preserve state and side-effect assertions and cross-connection contention, not just response codes.
 - [DeviceV3ControllerTests](../Tests/AppTests/DeviceV3ControllerTests.swift): `routeMatrix` and `races` cover version fences and real route serialization in both commit orders.
 - Historical rationale: [authority serialization](../.trail/learnings/2026-10-28-serialize-enrollment-and-all-device-writes-justinrooks.md), [credential rollback](../.trail/learnings/2026-10-28-refuse-credential-migration-rollback-after-enrollment-justinrooks.md), [Trail match interpretation](../.trail/learnings/2026-10-28-interpret-authority-transaction-trail-matches-against-justinrooks.md). Verify actual lock/read/write scope rather than treating lexical tool matches as proof of a race.
+
+Additional consent and presence evidence:
+
+- [Approved consent contract #379](https://github.com/justinrooks/arcus-signal/issues/379), [AddDeviceConsentRevision](../Sources/App/Migrations/AddDeviceConsentRevision.swift), [AddLocationEvidenceFence](../Sources/App/Migrations/AddLocationEvidenceFence.swift): monotonic consent, guarded migrations and durable geographic invalidation.
+- [DeviceV3ControllerTests](../Tests/AppTests/DeviceV3ControllerTests.swift): acceptance, routeMatrix, races, presence, revocationFence, revocationFenceMigration, delayedRevocationFenceMigration, versionedMovement, sameCellEnrichment, presenceOrdering, equalCapture, fractionalPresence, eligibility, missingInstallationFailsClosed, mesoOwnership. Preserve real cross-session contention and no-mutation/side-effect assertions.
+- [LocationFreshnessPolicy](../Sources/App/Infrastructure/Notifications/LocationFreshnessPolicy.swift), [freshness policy tests](../Tests/AppTests/LocationFreshnessPolicyTests.swift), [send freshness tests](../Tests/AppTests/NotificationSendJobFreshnessDecisionTests.swift), [reconciliation trigger](../Sources/App/Infrastructure/Notifications/PresenceReconciliationTrigger.swift): inclusive thresholds and usability.
+- [NotificationCandidateStore](../Sources/App/Models/Notification/NotificationCandidateStore.swift), [NWS send](../Sources/App/Jobs/NotificationSendJob.swift), [meso send](../Sources/App/Jobs/MesoNotificationSendJob.swift), [NWS delivery boundary tests](../Tests/AppTests/NotificationSendJobDeliveryBoundaryTests.swift) (v3ClaimBoundary), [meso notification tests](../Tests/AppTests/MesoEventNotificationTests.swift): pre-send rechecks and failure/retry outcomes.
+- Historical rationale: [revocation fence](../.trail/learnings/2026-11-09-fence-presence-across-observed-location-consent-justinrooks.md), [migration execution time](../.trail/learnings/2026-11-09-use-execution-time-for-revocation-fence-justinrooks.md), [capture-scoped UGC](../.trail/learnings/2026-11-11-scope-v4-ugc-evidence-to-the-justinrooks.md).
 
 These references establish implementation and regression specifications; they do not independently establish current deployment, client adoption, TLS/logging configuration, or newly executed test results.
