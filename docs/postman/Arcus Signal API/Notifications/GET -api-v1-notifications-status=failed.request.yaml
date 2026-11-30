@@ -1,0 +1,15 @@
+$kind: http-request
+name: GET /api/v1/notifications?status=failed
+description: |-
+  Runtime: API
+
+  Allowed status filters: `claimed`, `sent`, `failed`, `all`.
+
+  Expected: 200 OK.
+url: "{{apiBaseUrl}}/api/v1/notifications?status=failed"
+method: GET
+scripts:
+  - type: afterResponse
+    code: pm.test('status is 200', function () { pm.response.to.have.status(200); });
+    language: text/javascript
+order: 5000

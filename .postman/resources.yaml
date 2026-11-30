@@ -4,7 +4,7 @@ workspace:
 
 localResources:
   collections:
-    - ../docs/postman/arcus-signal.postman_collection.json
+    - ../docs/postman/Arcus Signal API
 
 # Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
 

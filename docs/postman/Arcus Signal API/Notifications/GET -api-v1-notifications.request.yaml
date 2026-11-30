@@ -1,0 +1,19 @@
+$kind: http-request
+name: GET /api/v1/notifications
+description: |-
+  Runtime: API
+
+  Purpose: List notification ledger rows.
+
+  Behavior: No `status` query returns all rows.
+
+  Expected: 200 OK with JSON array.
+url: "{{apiBaseUrl}}/api/v1/notifications"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', function () { pm.response.to.have.status(200); });
+      pm.test('response is array', function () { pm.expect(pm.response.json()).to.be.an('array'); });
+    language: text/javascript
+order: 1000
