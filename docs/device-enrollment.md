@@ -149,7 +149,7 @@ Age is max(0, evaluation time minus capturedAt), not receipt time, last-seen tim
 
 Fresh and degraded may proceed; stale does not authorize delivery. The model balances continued warning coverage against declining geographic confidence; exact original empirical calibration of the thresholds is not established. Preserve current thresholds as the initial Forge policy baseline; deliberate future policy changes require evidence.
 
-Freshness alone is not eligibility. Active/subscribed/sharing installations require a nonempty APNs binding, applicable geographic evidence, matching product, and product-specific consent/gates/lifecycle. Reconciliation uses the shared usability/freshness policy before discovering active matches. Actual H3 matching requires scheme h3 and resolution 8. Reconciliation's fingerprint tracks H3 cell and UGC codes; detailed trigger and discovery guarantees belong to the targeting specification.
+Freshness alone is not eligibility. Active/subscribed/sharing installations require a nonempty APNs binding, applicable geographic evidence, matching product, and product-specific consent/gates/lifecycle. Reconciliation uses the shared usability/freshness policy before discovering active matches. Actual H3 matching requires scheme h3 and resolution 8. Reconciliation's fingerprint tracks H3 cell and UGC codes; detailed trigger and discovery guarantees belong to the [targeting specification](architecture/notification-targeting.md).
 
 ## Downstream consent enforcement
 

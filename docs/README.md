@@ -16,6 +16,7 @@ Signal is the legacy/deprecated Arcus backend. Its local specifications remain a
 | [API endpoints](api-endpoints.md) | Endpoint contracts, validation, and examples. |
 | [Installation identity, consent and presence](device-enrollment.md) | Identity, credential authority, monotonic consent, revocation fencing, geographic evidence, freshness, downstream enforcement, and recovery safeguards. |
 | [NWS alert identity, lifecycle and coverage](architecture/alert-lifecycle.md) | Series and revision identity, convergence, acceptance, terminal visibility, geographic coverage policy and consistency. |
+| [Notification targeting and reconciliation](architecture/notification-targeting.md) | Shared matching, meaningful presence transitions, durable reconciliation, current-state discovery and delivery convergence. |
 | [HRRR pressure profiles](hrrr-pressure-profile.md) | Pressure-profile acquisition and processing. |
 
 Verify current behavior against source and tests. Existing documents may require reconciliation; historical plans do not override implemented contracts or accepted decisions.

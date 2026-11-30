@@ -92,7 +92,7 @@ The accepted canonical revision owns derived geography. H3 notification matching
 
 A thrown processing/persistence error is not automatically a coverFailure. No implicit broad fallback is justified by a successful empty cover. Identical coverage may skip a redundant geolocation update but does not suppress a new canonical revision's notification intent. Re-executing a target for the same revision does not reset existing handoff state automatically.
 
-The geographic read API matches UGC OR H3; notification matching follows the accepted dispatch mode. A polygon alert can be discoverable in a county lookup without authorizing a county-wide push. Until current polygon coverage is accepted, API geometry/H3 and H3 discovery are empty; current UGC read matching remains available, and UGC delivery depends on the selected dispatch mode. Never substitute previous coverage, including after transitions to nil or point.
+The geographic read API matches UGC OR H3; [notification matching](notification-targeting.md#candidate-selection-and-geographic-matching) follows the accepted dispatch mode. A polygon alert can be discoverable in a county lookup without authorizing a county-wide push. Until current polygon coverage is accepted, API geometry/H3 and H3 discovery are empty; current UGC read matching remains available, and UGC delivery depends on the selected dispatch mode. Never substitute previous coverage, including after transitions to nil or point.
 
 ## Transactional consistency and recovery
 
