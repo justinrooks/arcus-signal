@@ -22,7 +22,7 @@ See [Storm Setup](architecture/storm-setup.md) for Signal's orchestration and vi
 
 ## AirNow dependency visibility
 
-See [AirNow dependency visibility](operations/observability.md#airnow-dependency-visibility) for the upstream evidence, health classification and privacy contract.
+[Current air quality](architecture/air-quality.md) owns request-driven acquisition, geographic semantics, normalization and caching. See [AirNow dependency visibility](operations/observability.md#airnow-dependency-visibility) for the upstream evidence, health classification and privacy contract.
 
 ## SPC mesoscale coverage
 

@@ -29,6 +29,8 @@ Each group has its own refresh timestamp; overall generatedAt is not proof every
 
 ## AirNow dependency visibility
 
+[Current air quality](../architecture/air-quality.md) owns product acquisition, normalization, caching and unavailable semantics. This section owns operational evidence, not measurement freshness.
+
 The API records real AirNow fetch outcomes in the singleton
 `airnow_dependency_status` row. The AirNow client preserves HTTP, transport,
 missing-data, and decode classifications; the AQI provider determines whether
