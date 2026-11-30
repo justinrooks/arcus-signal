@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Arcus Signal ingests NWS alert revisions, targets eligible installations by H3 or UGC coverage, and sends APNs notifications. This document describes the implemented runtime, persistence boundaries, and delivery guarantees. It is the living architecture reference; [epics-stories.md](epics-stories.md) is historical planning.
+Arcus Signal serves weather intelligence, ingests NWS alerts and SPC mesoscale discussions, manages installation authority and accepted presence, targets eligible installations by H3 or UGC coverage, and sends APNs notifications. This document describes the implemented runtime, persistence boundaries, and delivery guarantees. It is the living architecture reference; [epics-stories.md](epics-stories.md) is historical planning.
 
 ## Runtime ownership
 
 - **API (`Run`)** configures HTTP routes and API-scoped Storm Setup/Anvil dependencies. [`configure(_:mode:)`](../Sources/App/configure.swift) calls [`installAPIRequestDependencies(on:)`](../Sources/App/StormSetup/APIDependencyComposition.swift) once for `.api`; this establishes the request graph without starting queue consumers or schedulers.
-- **Worker (`RunWorker`)** configures APNs, queue settings, worker-only routes, schedules, and queues. [`configure(_:mode:)`](../Sources/App/configure.swift) installs [`WorkerRuntime`](../Sources/App/Worker/WorkerRuntime.swift), whose `startWorkerRuntime(on:)` starts consumers for the configured lanes and the scheduled jobs.
+- **Worker (`RunWorker`)** configures APNs, queue settings, health route, schedules, and queues. [`configure(_:mode:)`](../Sources/App/configure.swift) installs [`WorkerRuntime`](../Sources/App/Worker/WorkerRuntime.swift), whose `startWorkerRuntime(on:)` starts consumers for the configured lanes and the scheduled jobs.
 - Both processes share PostgreSQL and Redis/Vapor Queues. The API does not deliver APNs notifications; APNs setup and send execution are worker-owned.
 
 ### Queue topology
@@ -30,7 +30,7 @@ See [SPC mesoscale discussions](architecture/mesoscale-discussions.md) for produ
 
 ## NWS alert identity and lifecycle
 
-See [NWS alert identity, lifecycle and coverage](architecture/alert-lifecycle.md) for the canonical series/revision model, reference convergence, ingestion acceptance, lifecycle, client visibility, geographic coverage policy and consistency guarantees. This specification owns NWS weather-event behavior; runtime and delivery mechanics remain here until their dedicated reviews.
+See [NWS alert identity, lifecycle and coverage](architecture/alert-lifecycle.md) for the canonical series/revision model, reference convergence, ingestion acceptance, lifecycle, client visibility, geographic coverage policy and consistency guarantees. That specification owns NWS weather-event behavior; [notification targeting](architecture/notification-targeting.md) and [delivery](architecture/notification-delivery.md) own discovery and delivery mechanics.
 
 ## Delivery pipeline
 
@@ -96,7 +96,7 @@ See [persisted stage timing](operations/observability.md#persisted-stage-timing)
 
 ## Guarantees and explicit gaps
 
-- The ledger provides a database-enforced, at-most-one claim boundary for `(installation_id, series_id, revision_urn)`.
+- The ledger provides a database-enforced, at-most-one initial claim boundary per installation and delivery subject. NWS uses `(installation_id, series_id, revision_urn)`; meso uses `(installation_id, subject_kind, subject_id, subject_revision_id)` with delivery revision `initial`. See [subject identity and ledger authority](architecture/notification-delivery.md#delivery-subject-and-ledger-authority).
 - It does **not** guarantee exactly-once APNs delivery or eventual delivery. A process loss or cancellation after a claim can leave it `claimed`; an unknown APNs outcome cannot safely be inferred from the claim; exhausted or terminally classified rows remain `failed`.
 - Bounded APNs retry covers classified transient send outcomes only. General queue replay after consumer failure, abandoned-claim recovery, and a stored-payload redesign remain deferred reliability work. They are not implemented by the outboxes, ledger, Swift concurrency, or `Sendable`.
 
@@ -136,10 +136,10 @@ See [accepted consent and location evidence](device-enrollment.md#accepted-conse
 
 See [surface cache reclamation](operations/deployment-and-recovery.md#surface-cache-reclamation) for bounded filesystem maintenance, reader protection and mixed-version rollout safeguards.
 
-### Presence ordering and timestamp ties
+## Presence ordering and timestamp ties
 
 See [presence ordering and timestamp ties](device-enrollment.md#presence-ordering-and-timestamp-ties) for the shared authority lock, capture precision, compatible retries and conflicting equal-time rejection.
 
-### V4 observation-only presence
+## V4 observation-only presence
 
 See [V4 observation-only presence](device-enrollment.md#v4-observation-only-presence) for capture-scoped UGC evidence, progressive enrichment, and rollout constraints.

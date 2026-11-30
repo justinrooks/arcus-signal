@@ -92,6 +92,8 @@ Distinguish unavailable source/IDX, missing selected or retained levels, invalid
 
 ## Degraded and Deferred Modes
 
+Keep unit tests isolated from live HRRR/NOMADS and Anvil calls. The original implementation trail and historical verification commands remain in the [archived pressure-profile progress record](plans/hrrr-pressure-profile-progress.md); they are not evidence of current execution.
+
 No cold pressure acquisition in normal request path, no whole-file pressure fallback, no cross-cycle surface substitution, no invented values. Preserve bounded validated acquisition, coherent profile input, independent preparation and recovery of failed boundaries. Exact providers, cache layout, database/queue mechanisms, field-set resolution and timing values remain implementation choices. No new Forge design or live deployment inferred.
 
 ## Verification Record

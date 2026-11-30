@@ -30,7 +30,7 @@ Signal pins ArcusCore 0.7.0, revision [4b8cd2d](https://github.com/justinrooks/A
 - Ordinary Vapor JSON content uses ISO-8601 dates (UTC on encoding); V4 capturedAt accepts whole and fractional seconds. APNs encoder also uses ISO-8601 dates.
 - Alerts and mesos deliberately use Foundation's default JSONEncoder numeric dates: seconds since 2001-01-01T00:00:00Z, not Unix epoch. Preserve wire behavior unless explicitly coordinating a client change.
 - H3 IDs are signed 64-bit integers, not floating-point numbers; use exact integer handling. HTTP query parameters are decimal text. Consent revision is positive signed Int64.
-- Device mutations use JSON bodies; authenticated mutations require exactly one Authorization: Bearer <credential> header. The body installationId identifies the credential owner, not authorization itself. No raw credentials in logs or URL.
+- Device mutations use JSON bodies; authenticated mutations require exactly one `Authorization: Bearer <credential>` header. The body installationId identifies the credential owner, not authorization itself. No raw credentials in logs or URL.
 - HTTP success is not proof of accepted mutation, eventual queue processing, APNs acceptance or receipt. Inspect endpoint-specific acknowledgment.
 
 ## Installation endpoints
@@ -51,7 +51,7 @@ Response 200 contains status (accepted|unchanged|stale), acceptedConsentRevision
 
 Bearer authenticated and requires initialized v3 consent (otherwise 409 for valid credential). Uses DeviceLocationSnapshotV3Payload; V4 changes acceptance semantics, not the DTO.
 
-Required installationId, capturedAt, locationAgeSeconds, horizontalAccuracyMeters, cellScheme (h3|ugc-only), source (foreground|backgroundRefresh|significantChange|manual|unknown). Optional h3Cell and h3Resolution as a pair (positive Int64, 0...15; required for h3 scheme), county, zone, fireZone, countyLabel, fireZoneLabel. Age/accuracy finite and nonnegative; capture no more than 300 seconds in the future. Signal's ingress checks positive integer and declared resolution, not full H3 cell validity or encoded resolution agreement; notification eligibility is stricter. No consent, APNs token, raw coordinates or version metadata in this observation contract.
+Required installationId, capturedAt, locationAgeSeconds, horizontalAccuracyMeters, cellScheme (h3|ugc-only), source (`foregroundPrime`, `foregroundActivate`, `foregroundLocationChange`, `manualRefresh`, `backgroundRefresh`, `backgroundLocationChange`, `onboarding`, `settingsPreference`, `unknown`; see [pinned LocationUploadSource](https://github.com/justinrooks/ArcusCore/blob/4b8cd2db056cbda14303d6165bf9b73bea4d48c6/Sources/ArcusCore/LocationUploadSource.swift)). Optional h3Cell and h3Resolution as a pair (positive Int64, 0...15; required for h3 scheme), county, zone, fireZone, countyLabel, fireZoneLabel. Age/accuracy finite and nonnegative; capture no more than 300 seconds in the future. Signal's ingress checks positive integer and declared resolution, not full H3 cell validity or encoded resolution agreement; notification eligibility is stricter. No consent, APNs token, raw coordinates or version metadata in this observation contract.
 
 Response 200 contains status (accepted|stale|ignored), receivedAt. Ignored means location not permitted; stale means capture at/before consent fence, older or incompatible equal-time evidence. Neither is a state update. Accepted can create/update presence, including compatible same-capture enrichment. Newer captures retire old enrichment even when the H3 cell is unchanged. See [V4 observation-only presence](device-enrollment.md#v4-observation-only-presence), [ordering and ties](device-enrollment.md#presence-ordering-and-timestamp-ties) and [payload DTO](https://github.com/justinrooks/ArcusCore/blob/4b8cd2db056cbda14303d6165bf9b73bea4d48c6/Sources/ArcusCore/DeviceLocationSnapshotV3Payload.swift). Malformed 400, invalid authority 401.
 
@@ -61,7 +61,7 @@ Body installationId (UUID), valid bearer and initialized v3 consent required. Re
 
 ## Weather reads
 
-The following paths are canonical; the retained /api variants invoke the same controllers.
+These are current weather reads; the retained /api variants invoke the same controllers. The alerts heading retains its historical alias for existing links.
 
 ## `GET /api/v2/alerts`
 
@@ -144,7 +144,7 @@ Current typed [HotAlertAPNsPayload](https://github.com/justinrooks/ArcusCore/blo
 | arcusAlertId | Same UUID, compatibility key | Absent |
 | revisionSent | Optional revision metadata, ISO-8601 | Absent |
 
-Legacy alert-only payload without discriminator decodes as nwsAlert. Typed payload requires resource identity; conflicting NWS IDs or meso with legacy alert ID reject. Targeted refresh uses resourceID with appropriate API; NWS sent query is not a historical revision selector. Typed identity is the successor contract; retain old NWS keys only if supported client versions require them at coordinated cutover. See [delivery](architecture/notification-delivery.md) and [meso policy](architecture/mesoscale-discussions.md).
+Legacy alert-only payload without discriminator decodes as nwsAlert. Typed payload requires a nonblank resolved resource identity (typed NWS may decode the legacy alert ID); conflicting NWS IDs or meso with legacy alert ID reject. Targeted refresh uses resourceID with appropriate API; NWS sent query is not a historical revision selector. Typed identity is the successor contract; retain old NWS keys only if supported client versions require them at coordinated cutover. See [delivery](architecture/notification-delivery.md) and [meso policy](architecture/mesoscale-discussions.md).
 
 ## Legacy compatibility (Signal only)
 
