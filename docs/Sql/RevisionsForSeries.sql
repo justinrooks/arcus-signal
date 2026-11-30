@@ -1,25 +1,10 @@
--- Check all the revisions for a series
--- allows validating that information
--- is rolling up. Search for a series_id
--- to test with
+-- Signal diagnostic: use a private read-only session; see README.md.
+-- Replace the nil UUID placeholder with the approved weather-series ID.
+WITH input AS (SELECT '00000000-0000-0000-0000-000000000000'::uuid AS series_id)
+SELECT r.series_id, r.revision_urn, r.message_type, r.sent, r.received, r.referenced_urns
+FROM alert_revisions r JOIN input i ON i.series_id = r.series_id
+ORDER BY r.received DESC LIMIT 100;
 
-select *
-from alert_revisions
-WHERE series_id = '92e9bdfd-0c14-4b6a-9377-026250270a69'
-ORDER BY received desc;
---where series_id = 'd894a41f-8d18-47a4-b022-0f804278c7bc';
-
-
-
--- Verify Series Snapshot
-WITH replay_series AS (
-  SELECT DISTINCT series_id
-  FROM alert_revisions
-  WHERE revision_urn IN (
-    'urn:oid:2.49.0.1.840.0.79f8d15a0ca5cb7b89b4138fef84690cebd7375d.001.1'
-  )
-)
-SELECT id, current_revision_urn, current_revision_sent, state, last_seen_active
-FROM arcus_series
-WHERE id IN (SELECT series_id FROM replay_series);
-
+WITH input AS (SELECT '00000000-0000-0000-0000-000000000000'::uuid AS series_id)
+SELECT s.id, s.current_revision_urn, s.current_revision_sent, s.state, s.last_seen_active
+FROM arcus_series s JOIN input i ON i.series_id = s.id;

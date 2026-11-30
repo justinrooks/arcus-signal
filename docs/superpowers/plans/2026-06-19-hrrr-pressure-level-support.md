@@ -1,5 +1,8 @@
 # HRRR Pressure-Level Support Implementation Plan
 
+> **ARCHIVED: historical evidence, not active guidance.** Obsolete NOMADS pressure-level implementation plan; superseded by byte-range acquisition. Current authority: [HRRR acquisition and profile contract](../../hrrr-pressure-profile.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 > **Historical note:** This plan is superseded by the completed byte-range HRRR pressure-profile implementation documented in `docs/plans/hrrr-pressure-profile-progress.md` and `docs/hrrr-pressure-profile.md`. It describes an obsolete NOMADS pressure-level attempt and should not be used as current implementation guidance.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

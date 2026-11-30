@@ -1,5 +1,8 @@
 # Arcus Signal Journal
 
+> **ARCHIVED: historical evidence, not active guidance.** Development history; descriptions of earlier implementations are not current contracts. Current authority: [Signal documentation index](docs/README.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 ## 1) The Big Picture
 
 Imagine a weather-savvy friend who texts you before the sky gets weird. Arcus Signal is that friend, but automated and fast. It watches authoritative weather feeds, figures out who is in the risk zone, and triggers APNs notifications before users are caught off guard.

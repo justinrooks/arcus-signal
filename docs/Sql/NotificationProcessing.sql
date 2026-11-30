@@ -1,82 +1,25 @@
--- Notification processing diagnostics
--- FB-019 location freshness observability
+-- Signal diagnostic: use a private read-only session; see README.md.
+-- Distinct populations. Do not combine these counts into a delivery rate.
+-- Ledger terminal outcomes: sent means APNs accepted + persisted, not receipt.
+SELECT COALESCE(subject_kind, CASE WHEN series_id IS NOT NULL THEN 'nws' ELSE 'unknown' END) AS kind,
+       mode, reason, COALESCE(freshness_state, 'legacy_unknown') AS freshness,
+       status, COUNT(*) AS claims
+FROM notification_ledger
+WHERE completed_at >= NOW() - INTERVAL '24 hours'
+  AND status IN ('sent','failed')
+GROUP BY 1,2,3,4,5 ORDER BY claims DESC;
 
--- 1) Delivered outcomes (delivery-level) from notification_ledger.
--- Counts successful/failed sends by mode/reason and optional event.
-SELECT
-    l.mode,
-    l.reason,
-    COALESCE(s.event, 'unknown') AS event_type,
-    COALESCE(l.freshness_state, 'legacy_unknown') AS freshness_state,
-    l.status AS decision_outcome,
-    COUNT(*) AS count
-FROM notification_ledger l
-LEFT JOIN arcus_series s ON s.id = l.series_id
-WHERE l.status IN ('sent', 'failed')
-GROUP BY l.mode, l.reason, COALESCE(s.event, 'unknown'), COALESCE(l.freshness_state, 'legacy_unknown'), l.status
-ORDER BY count DESC, l.mode, l.reason, event_type, freshness_state, decision_outcome;
+-- Recorded NWS candidate-level misses only; hard SQL cutoff is not individually recorded.
+SELECT mode, reason, freshness_state, permission_mode, miss_reason, COUNT(*) AS recorded_misses
+FROM notification_missed_decisions
+WHERE created >= NOW() - INTERVAL '24 hours' AND miss_reason = 'stale_location'
+GROUP BY 1,2,3,4,5 ORDER BY recorded_misses DESC;
 
--- 2) Stale-location misses (candidate-level) from notification_missed_decisions.
--- This answers: how many candidate pushes were skipped because location was stale?
-SELECT
-    m.mode,
-    m.reason,
-    COALESCE(s.event, 'unknown') AS event_type,
-    m.freshness_state,
-    m.permission_mode,
-    m.miss_reason,
-    'missed_stale_location'::text AS decision_outcome,
-    COUNT(*) AS count
-FROM notification_missed_decisions m
-LEFT JOIN arcus_series s ON s.id = m.series_id
-WHERE m.miss_reason = 'stale_location'
-GROUP BY m.mode, m.reason, COALESCE(s.event, 'unknown'), m.freshness_state, m.permission_mode, m.miss_reason
-ORDER BY count DESC, m.mode, m.reason, event_type, m.permission_mode;
-
--- 3) Unified decision-outcome view (candidate + delivery) for quick reporting.
-WITH delivered AS (
-    SELECT
-        l.mode,
-        l.reason,
-        COALESCE(s.event, 'unknown') AS event_type,
-        COALESCE(l.freshness_state, 'legacy_unknown') AS freshness_state,
-        NULL::text AS permission_mode,
-        NULL::text AS miss_reason,
-        CASE
-            WHEN l.status = 'sent' THEN 'delivered'
-            WHEN l.status = 'failed' THEN 'delivery_failed'
-            ELSE l.status
-        END AS decision_outcome,
-        COUNT(*) AS count
-    FROM notification_ledger l
-    LEFT JOIN arcus_series s ON s.id = l.series_id
-    WHERE l.status IN ('sent', 'failed')
-    GROUP BY l.mode, l.reason, COALESCE(s.event, 'unknown'), COALESCE(l.freshness_state, 'legacy_unknown'), l.status
-), stale_missed AS (
-    SELECT
-        m.mode,
-        m.reason,
-        COALESCE(s.event, 'unknown') AS event_type,
-        m.freshness_state,
-        m.permission_mode,
-        m.miss_reason,
-        'missed_stale_location'::text AS decision_outcome,
-        COUNT(*) AS count
-    FROM notification_missed_decisions m
-    LEFT JOIN arcus_series s ON s.id = m.series_id
-    WHERE m.miss_reason = 'stale_location'
-    GROUP BY m.mode, m.reason, COALESCE(s.event, 'unknown'), m.freshness_state, m.permission_mode, m.miss_reason
-)
-SELECT * FROM delivered
-UNION ALL
-SELECT * FROM stale_missed
-ORDER BY count DESC, mode, reason, event_type, decision_outcome;
-
--- 4) Send-attempt no-op reasons (attempt-level) including stale-only runs.
-SELECT
-    outcome,
-    no_op_reason,
-    COUNT(*) AS count
+-- Execution population includes retries; not distinct installations or products.
+SELECT COALESCE(subject_kind, CASE WHEN series_id IS NOT NULL THEN 'nws' ELSE 'unknown' END) AS kind,
+       outcome, no_op_reason, candidate_resolution_reached, COUNT(*) AS executions,
+       SUM(candidate_count) AS reported_candidates, SUM(claimed_count) AS reported_claims,
+       SUM(sent_count) AS reported_sends, SUM(failed_count) AS reported_failures
 FROM notification_send_attempts
-GROUP BY outcome, no_op_reason
-ORDER BY count DESC, outcome, no_op_reason;
+WHERE attempted_at >= NOW() - INTERVAL '24 hours'
+GROUP BY 1,2,3,4 ORDER BY executions DESC;

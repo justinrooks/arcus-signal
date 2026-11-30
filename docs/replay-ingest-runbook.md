@@ -9,14 +9,14 @@ Use this runbook to manually exercise the NWS ingest pipeline with a known fixtu
 
 ## 1) Prerequisites
 
-1. Run migrations.
-2. Run API and Worker processes.
-3. Ensure the worker is consuming `ingest` and `target` lanes.
+1. Use disposable, isolated nonproduction PostgreSQL and Redis with no production installations, credentials or routing. Do not replay fixtures into production.
+2. Run migrations and API/worker processes; verify `ingest`, `target` and `send` consumers. Disable or isolate actual APNs delivery.
+3. Start with a clean fixture-specific baseline. This fixture has fixed March 2026 timestamps, so at later evaluation times it is historical/terminal. It verifies lineage, accepted geometry and idempotency, not active alert collection membership or successful notification delivery. Use a separate controlled integration fixture for active delivery tests.
 
 ## 2) Trigger replay ingest
 
 ```bash
-curl -i -X POST http://localhost:8080/api/v1/dev \
+curl -i -X POST http://localhost:8080/v1/dev \
   -H "Content-Type: application/json" \
   -d '{
     "fixtureName": "nws-series-geometry-v1",
@@ -28,6 +28,7 @@ Expected response:
 
 - HTTP `202 Accepted`
 - JSON body with `status=accepted` and `source=fixture`
+- 202 acknowledges enqueue only. Wait for the specific ingest run and target processing evidence before evaluating persistence; verify the run label, not unrelated scheduled ingestion.
 
 ## 3) Verify ingestion rows
 
@@ -71,7 +72,7 @@ Expected:
 ## 5) Verify outbox behavior
 
 ```sql
-SELECT revision_urn, series_id, attempt_count, dispatched, last_error
+SELECT revision_urn, series_id, attempt_count, dispatched, completed, result, last_error
 FROM target_dispatch_outbox
 WHERE revision_urn IN (
   'urn:oid:2.49.0.1.840.0.replay.alert.001',
@@ -80,12 +81,12 @@ WHERE revision_urn IN (
 ORDER BY revision_urn;
 ```
 
-Expected today:
+Expected on a fresh first replay:
 
-- outbox row exists for `.001`
-- `attempt_count >= 1`
-- `dispatched IS NOT NULL` if worker drained successfully
-- `.002` likely absent (current implementation only queues outbox on new-series path)
+- one target intent for `.001` and one for the advancing `.002`, both polygon-bearing revisions
+- `attempt_count >= 1` and `dispatched IS NOT NULL` after successful handoff; neither proves target completion
+- inspect `completed`/`result` separately; even `succeeded` on a superseded target does not prove its geometry was persisted
+- `.001` cannot overwrite the current `.002` coverage. A new/update send intent does not imply a delivery claim or APNs request for a historical/terminal product.
 
 ## 6) Verify geolocation persistence
 
@@ -107,14 +108,15 @@ Expected:
 
 - 1 row for the replay series
 - non-empty `h3_cells`
-- populated hashes
+- populated hashes, resolution 8, accepted geometry from `.002` only; compare the actual stored geometry to the fixture's second polygon (do not infer correctness from count/hash alone)
+- valid empty covers or classified fallback are legitimate in other fixtures; this polygon fixture expects supported nonempty coverage
 
 ## 7) Verify idempotency by replaying again
 
 Replay same fixture again with a new run label:
 
 ```bash
-curl -i -X POST http://localhost:8080/api/v1/dev \
+curl -i -X POST http://localhost:8080/v1/dev \
   -H "Content-Type: application/json" \
   -d '{
     "fixtureName": "nws-series-geometry-v1",
@@ -137,5 +139,12 @@ ORDER BY revision_urn;
 
 Expected:
 
-- count remains `1` per revision URN
+- count remains `1` per revision URN; same series and canonical revision, no new intents for the duplicate revisions
+- existing pending handoff may recover; this is not a promise that queue executions or telemetry never repeat
+- duplicate replay does not repair already lost consumer work, refresh revision state, or guarantee successful APNs delivery
+
+## Scope and successor considerations
+
+See [NWS lifecycle](architecture/alert-lifecycle.md), [delivery recovery](architecture/notification-delivery.md) and [SQL diagnostic guide](Sql/README.md). For a clean rerun use a disposable isolated database rather than deleting selected production rows. Preserve deterministic fixtures, authenticated input, negative cases and observed state transitions for Forge; extend controlled synthetic testing later. Do not port direct presence mutation or manual schema resets as operational tests. No live replay executed during documentation recovery.
+
 

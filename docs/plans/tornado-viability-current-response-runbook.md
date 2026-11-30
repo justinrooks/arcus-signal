@@ -1,5 +1,8 @@
 # Tornado Viability Current Response Runbook
 
+> **ARCHIVED: historical evidence, not active guidance.** Historical design and implementation evidence; preserve rationale, not earlier DTO shapes, threshold proposals or model-routing instructions. Scientific validation remains separate. Current authority: [Storm Setup](../architecture/storm-setup.md) and [API reference](../api-endpoints.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 **Status:** Active
 **Applies To:** Storm Setup `current` response tornado viability contract
 **Project:** Arcus Signal

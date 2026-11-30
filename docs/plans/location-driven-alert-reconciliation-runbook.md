@@ -1,5 +1,8 @@
 # Location-Driven Active-Alert Reconciliation Runbook
 
+> **ARCHIVED: historical evidence, not active guidance.** Campaign #207 is closed; original issue-by-issue progress is historical. Current authority: [targeting and reconciliation](../architecture/notification-targeting.md) and [delivery](../architecture/notification-delivery.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 **Status:** Active
 **Applies To:** Installation movement into already-active NWS watches and warnings
 **Project:** Arcus Signal

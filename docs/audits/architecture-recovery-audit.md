@@ -1,5 +1,8 @@
 # Arcus Signal Architecture Recovery Audit
 
+> **ARCHIVED: historical evidence, not active guidance.** Original point-in-time assessment preceding closed campaign #153; findings and completion annotations are historical evidence. Current authority: [Signal documentation index](../README.md) and [runtime architecture](../architecture.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 **Audit date:** 2026-07-28
 
 **Repository:** `justinrooks/arcus-signal`

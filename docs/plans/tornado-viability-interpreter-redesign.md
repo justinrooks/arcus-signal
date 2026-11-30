@@ -1,5 +1,8 @@
 # Tornado Viability Interpreter Redesign Investigation
 
+> **ARCHIVED: historical evidence, not active guidance.** Historical design and implementation evidence; preserve rationale, not earlier DTO shapes, threshold proposals or model-routing instructions. Scientific validation remains separate. Current authority: [Storm Setup](../architecture/storm-setup.md) and [API reference](../api-endpoints.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 ## Executive Summary
 
 The current `TornadoIngredientInterpreter` is close to the right product direction, but its internal model is still a flat ingredient assessment rather than a localized tornado formation viability diagnosis. It already avoids deterministic tornado prediction language, prioritizes 0-1 km SRH, uses 3CAPE as low-level stretching support, treats CIN as a realization limiter, and avoids double-raising Anvil-backed canonical values. The biggest remaining design flaw is that `compositeSignal` currently maxes SCP, fixed STP, and effective STP together as though they measure the same thing. They do not.

@@ -1,5 +1,8 @@
 # Storm Setup Anvil Canonical Ingredients Implementation Plan
 
+> **ARCHIVED: historical evidence, not active guidance.** Historical canonical-ingredient implementation plan; current evidence acceptance and response semantics supersede it. Current authority: [Storm Setup](../../architecture/storm-setup.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Make Anvil profile analysis the canonical source for tornado ingredients in storm setup responses while preserving the native HRRR surface/2D GRIB values as diagnostics and fallback data.
