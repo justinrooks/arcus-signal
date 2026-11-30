@@ -13,7 +13,7 @@ Signal is the legacy/deprecated Arcus backend. Its local specifications remain a
 | Document | Scope |
 | --- | --- |
 | [Architecture](architecture.md) | Runtime roles, persistence, processing, delivery, and implementation invariants. |
-| [API endpoints](api-endpoints.md) | Endpoint contracts, validation, and examples. |
+| [API endpoints](api-endpoints.md) | Current client baseline, wire compatibility, acceptance, legacy and operator/development routes. |
 | [Installation identity, consent and presence](device-enrollment.md) | Identity, credential authority, monotonic consent, revocation fencing, geographic evidence, freshness, downstream enforcement, and recovery safeguards. |
 | [NWS alert identity, lifecycle and coverage](architecture/alert-lifecycle.md) | Series and revision identity, convergence, acceptance, terminal visibility, geographic coverage policy and consistency. |
 | [Notification targeting and reconciliation](architecture/notification-targeting.md) | Shared matching, meaningful presence transitions, durable reconciliation, current-state discovery and delivery convergence. |
@@ -32,7 +32,7 @@ Verify current behavior against source and tests. Existing documents may require
 - [NWS ingestion replay](replay-ingest-runbook.md): replay procedures.
 - [Meso notification test runbook](meso-notification-test-runbook.md): controlled notification verification.
 - [SQL queries](Sql/): operational and diagnostic queries; verify applicability before execution.
-- [Postman collection](postman/arcus-signal.postman_collection.json): API testing examples.
+- [Postman collection](postman/arcus-signal.postman_collection.json): historical/manual examples; verify against the current API reference before use.
 - [Audits](audits/): quality, regression, and historical review evidence; not a current contract.
 - [Release notes](../release/CHANGELOG.md): version history.
 
