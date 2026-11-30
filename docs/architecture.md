@@ -42,23 +42,7 @@ the failure streak.
 
 ## SPC mesoscale coverage
 
-`SPCMesoIngestPersistence` accepts canonical meso snapshots and their polygon coverage
-in one PostgreSQL transaction under the existing feed-write lock. `SPCMesoCoverage`
-validates polygon input and delegates to `H3CoverageBuilder` for sorted, deduplicated
-resolution-8 cells and canonical geometry/H3 hashes. Unchanged completed coverage
-skips computation and geolocation writes; replay fills legacy rows with nil coverage
-metadata. Changed geometry replaces all coverage fields atomically. Missing geometry
-remains readable without a geolocation row. Coverage failure throws a product-specific
-error and rolls back the accepted feed, retaining the previous snapshot and cover.
-`MESO_NOTIFICATIONS_ENABLED` is a shared API/worker ownership gate and defaults off; absent or other values do not enable it. When enabled, the worker must have valid sandbox and production APNs credential pairs configured before startup succeeds, because the API may acknowledge ownership for installations in either environment. The v3 preference-sync acknowledgment reports configured server ownership from this gate, accepted consent and explicit meso preference, and usable resolution-8 H3 presence; see the [installation specification](device-enrollment.md#downstream-consent-enforcement). It does not report transient worker health or guarantee APNs delivery. With the gate enabled, accepted active products with completed nonempty resolution-8 coverage also write a meso notification intent in the same transaction. Coverage failure therefore rolls back both canonical data and intent creation. Meso targeting has no fallback.
-
-H3 polyfill selects cells by their centers. Matching a location's cell therefore
-approximates the polygon boundary: a point just outside can share an included cell,
-and a point just inside can share an excluded cell. Tiny polygons can produce an
-empty cover. This deliberately differs from the app's prior exact point-in-polygon
-check; no ring expansion or broad fallback compensates for boundary misses.
-
-The authenticated development-only `POST /v1/dev/notification-test` endpoint accepts a short-lived synthetic TEST meso through canonical polygon/H3 persistence. With the existing meso rollout gate enabled, acceptance atomically writes the ordinary event-first notification intent; the worker's existing drain handles unfiltered fanout, eligibility, claims, retries, and APNs. The requested `installationId` validates registration and provides correlation only; it neither changes presence nor constrains recipients. The response returns `202`, `status: accepted`, the unique `productID` as test identifier, the requested `installationId`, expiry, and `notificationStatus: pending` (durable intent awaiting worker handoff) or `disabled` (gate off). It does not report queue consumption, APNs acceptance, or device receipt. Reserved synthetic products carry explicit TEST notification copy. The endpoint remains absent outside development and requires its separate enablement and bearer secret; enable the shared rollout gate only in the isolated development deployment. Production enablement remains separately gated.
+See [SPC mesoscale discussions](architecture/mesoscale-discussions.md) for product identity, canonical acceptance, coverage policy, bidirectional discovery, delivery ownership, recovery and controlled synthetic testing. Signal's production meso delivery is owner-reported enabled and working; the gate still defaults disabled.
 
 ## NWS alert identity and lifecycle
 
@@ -96,7 +80,7 @@ See [revision-bound coverage and transactional consistency](architecture/alert-l
 
 See [notification delivery and recovery](architecture/notification-delivery.md#durable-notification-dispatch-and-queue-handoff) for generalized subject identity, durable intent, leased handoff and replay policy.
 
-The existing drain remains explicitly NWS-only. Recognition grants no sender policy. `MesoNotificationOutboxStore` separately claims only `spc-meso` H3 intents with the stable `initial` delivery revision, using the same five-minute lease and bounded queue-handoff backoff. The worker drains these intents after ingestion and on a minutely recovery schedule, only while the meso gate is enabled. Redis awaits hold no database locks, and completion is fenced by the exact lease. Changed accepted content can ready a completed intent again to reach newly matching installations; unchanged replay cannot reset it, and the discussion-level ledger prevents another send to an already claimed installation.
+Meso has [separately gated dispatch and recovery](architecture/mesoscale-discussions.md#recovery-and-verification).
 
 ### Independent NWS handoff recovery
 
@@ -114,26 +98,7 @@ Production dispatches generally default to zero queue retries. See [delivery ret
 
 See [targeting and reconciliation](architecture/notification-targeting.md) for discovery and [notification delivery and recovery](architecture/notification-delivery.md) for ledger authority, execution, copy, APNs, failure and retry semantics.
 
-SPC meso producers use `NotificationSubject.spcMeso(issueYear:number:)` and
-`NotificationDeliveryStore.claimMeso(...)`. The product ID is the canonical
-`SPC-MD-<issueYear>-<number>`; the delivery revision is always `initial`.
-Content fingerprints, watch probabilities, polygon/H3 coverage, last-seen times,
-targeting modes, reasons, and producer origins never change this identity.
-The existing partial unique index enforces one claim per installation and
-discussion; atomic insert conflict handling permits only one delivery winner.
-A claim is not evidence of a successful send. Transient failure uses the existing
-`markRetrying(...)` transition, then `reclaimRetryingMeso(...)` on the same row,
-fenced by product, installation, retry owner and generation.
-`loadRetryingMesoDeliveries(...)` discovers the owning job's retries;
-`hasMesoRetryInFlight(...)` detects its claimed work. Ineligible retries use
-`completeRetryingMesoFailure(...)`, and exhaustion uses
-`failRetryingMesoDeliveries(...)` for only that subject and owner.
-A competing producer
-cannot obtain a fresh claim or take over an owned retry. Intentional re-notification
-of an existing MD requires a separately approved policy and delivery-revision
-change; canonical content updates must never implicitly enable it.
-`MesoNotificationSendJob` consumes these primitives behind the disabled runtime gate. It loads current canonical content and matches only active, subscribed installations whose explicit meso preference is true, whose presence uses resolution-8 H3 matching completed coverage, and whose location passes the existing freshness policy. Unknown capability, UGC-only presence, invalid resolution, and stale authorization/location are excluded. The gate is checked at execution and again before sending, including queued retries. Composition follows a successful ledger claim and uses the typed mesoscale-discussion APNs resource identity. The send lane owns three retries with 30/120/300-second delays. Before any claim exists for the discussion and retry owner, a queue retry may repeat candidate discovery to recover transient pre-claim read failures. Once any owned ledger claim exists, regardless of status, executions process only owned retrying rows and cannot broaden to new candidates. A claim committed before a lost database response also establishes this boundary. Pre-claim recovery remains bounded by the queue retry budget; outbox completion continues to represent successful queue handoff. Presence reconciliation also queries active canonical meso coverage through the same H3 eligibility predicates and enqueues `MesoNotificationSendJob` constrained to the moving installation. Send-time eligibility is rechecked against current presence; the optional installation constraint persists through retries and records `presenceReconciliation` origin. Both discovery paths use the same stable discussion subject and atomic ledger claim, so moves and content refreshes cannot create another delivery. The meso rollout gate controls both paths and remains disabled by default.
-NWS CAP revision identity and retry paths remain unchanged.
+See [meso bidirectional detection and delivery policy](architecture/mesoscale-discussions.md#bidirectional-detection-and-delivery-policy) for discussion-specific claim, eligibility and discovery rules.
 
 `notification_send_attempts` records one bounded execution summary for NWS and meso send jobs, including candidate resolution/count, claims, sends, failures, retryable outcomes, and no-op reason. Meso send jobs also write best-effort `notification_debug` preview rows when no candidates match and candidate-specific composed copy after a successful ledger claim. This diagnostic telemetry does not replace the per-installation ledger as delivery and deduplication authority. Dashboard notification metrics retain all-kind totals and expose SPC meso counts and failure reasons by subject kind. Recent dashboard notification debug evidence reserves up to five of its 30 rows for SPC meso entries, with the remaining capacity filled by the newest entries from other subjects. Meso end-to-end delivery latency measures from the discussion first-seen timestamp to the first successful alert-driven delivery per product; products without a successful delivery are excluded. Meso eligible-candidate totals sum rows returned per send attempt after location freshness and authorization policy plus retry-owner filtering, so retries can count the same installation again; exclusions before the initial active, subscribed, preference-enabled, and H3-coverage query are not counted individually.
 

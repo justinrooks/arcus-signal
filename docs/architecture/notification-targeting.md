@@ -1,6 +1,6 @@
 # Notification targeting and location reconciliation
 
-This Signal-owned specification connects [accepted installation consent and presence](../device-enrollment.md) with [canonical NWS alert lifecycle and coverage](alert-lifecycle.md). The [Arcus ecosystem](https://github.com/justinrooks/Prompt_Fu/blob/main/docs/arcus/README.md) establishes cross-system responsibilities. This document owns discovery and reconciliation, not upstream weather acceptance or the delivery ledger implementation. Meso-specific policy remains in [Signal architecture](../architecture.md#spc-mesoscale-coverage).
+This Signal-owned specification connects [accepted installation consent and presence](../device-enrollment.md) with [canonical NWS alert lifecycle and coverage](alert-lifecycle.md). The [Arcus ecosystem](https://github.com/justinrooks/Prompt_Fu/blob/main/docs/arcus/README.md) establishes cross-system responsibilities. This document owns discovery and reconciliation, not upstream weather acceptance or the delivery ledger implementation. [SPC mesoscale discussions](mesoscale-discussions.md#bidirectional-detection-and-delivery-policy) owns meso-specific policy.
 
 ## Candidate selection and geographic matching
 

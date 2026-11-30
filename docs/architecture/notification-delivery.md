@@ -1,6 +1,6 @@
 # Notification delivery and recovery
 
-Signal owns notification delivery until explicit transfer of that responsibility. This specification describes its existing delivery authority, handoff, execution, transport and failure boundaries. [Shared Arcus context](https://github.com/justinrooks/Prompt_Fu/blob/main/docs/arcus/README.md) defines cross-system ownership. [Alert lifecycle](alert-lifecycle.md), [installation authority](../device-enrollment.md) and [targeting](notification-targeting.md) own upstream state acceptance and discovery. Product-specific meso behavior remains in [architecture](../architecture.md#spc-mesoscale-coverage) pending its dedicated recovery review.
+Signal owns notification delivery until explicit transfer of that responsibility. This specification describes its existing delivery authority, handoff, execution, transport and failure boundaries. [Shared Arcus context](https://github.com/justinrooks/Prompt_Fu/blob/main/docs/arcus/README.md) defines cross-system ownership. [Alert lifecycle](alert-lifecycle.md), [installation authority](../device-enrollment.md) and [targeting](notification-targeting.md) own upstream state acceptance and discovery. [SPC mesoscale discussions](mesoscale-discussions.md) owns product-specific policy.
 
 ## Delivery subject and ledger authority
 
@@ -49,7 +49,7 @@ Handoff is not a distributed transaction with Redis. It tolerates at-least-once 
 
 RecoverNWSOutboxScheduledJob runs every 60 seconds independently of acquisition or new revisions. Each tick attempts target, UGC and H3 drains, each bounded to 250 rows. Path errors are logged independently. With a functioning scheduler/worker, available PostgreSQL/Redis, no earlier backlog and bounded execution, a due row gets an opportunity on the next tick, plus drain time. Finite earlier backlog requires additional ticks; sustained arrivals, failed dependencies or unbounded execution prevent any fixed wall-clock SLA. Restart resumes opportunities without resetting leases/backoff. Terminal backlog visibility is separately tracked in [#385](https://github.com/justinrooks/arcus-signal/issues/385).
 
-Target dispatch differs from leased notification dispatch: select/enqueue/update can duplicate a handoff, and dispatched records only queue acceptance. See [target dispatch](../architecture.md#target-dispatch). Presence reconciliation has its [own durable handoff and job retries](notification-targeting.md#durable-reconciliation-intent). Ordinary recovery does not reset done/dead notification intents, replay all lost consumer work or reset delivery claims. Meso has separately gated handoff and content-change reactivation policy.
+Target dispatch differs from leased notification dispatch: select/enqueue/update can duplicate a handoff, and dispatched records only queue acceptance. See [target dispatch](../architecture.md#target-dispatch). Presence reconciliation has its [own durable handoff and job retries](notification-targeting.md#durable-reconciliation-intent). Ordinary recovery does not reset done/dead notification intents, replay all lost consumer work or reset delivery claims. Meso has [separately gated handoff and content-change reactivation policy](mesoscale-discussions.md#bidirectional-detection-and-delivery-policy).
 
 ## Delivery claim and execution lifecycle
 
