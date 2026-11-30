@@ -19,7 +19,8 @@ Signal is the legacy/deprecated Arcus backend. Its local specifications remain a
 | [Notification targeting and reconciliation](architecture/notification-targeting.md) | Shared matching, meaningful presence transitions, durable reconciliation, current-state discovery and delivery convergence. |
 | [Notification delivery and recovery](architecture/notification-delivery.md) | Subject identity, ledger authority, durable handoff, composition, APNs outcomes, retry ownership and ambiguity. |
 | [SPC mesoscale discussions](architecture/mesoscale-discussions.md) | Canonical snapshots, coverage, bidirectional detection, ownership, recovery and synthetic testing. |
-| [HRRR pressure profiles](hrrr-pressure-profile.md) | Pressure-profile acquisition and processing. |
+| [Storm Setup](architecture/storm-setup.md) | Atmospheric evidence, Anvil integration, canonical ingredients, viability interpretation and confidence. |
+| [HRRR pressure profiles](hrrr-pressure-profile.md) | Source selection, validated acquisition, exact-cycle terrain-aware profile construction, warming, caching and recovery. |
 
 Verify current behavior against source and tests. Existing documents may require reconciliation; historical plans do not override implemented contracts or accepted decisions.
 

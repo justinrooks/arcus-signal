@@ -14,6 +14,10 @@ Arcus Signal ingests NWS alert revisions, targets eligible installations by H3 o
 
 [`ArcusQueueLane`](../Sources/App/Worker/ArcusQueueLane.swift) defines the `ingest`, `target`, `send`, and `model-artifacts` lanes. Worker configuration applies the same `QUEUE_WORKER_COUNT` to Vapor Queues, with a minimum and default of `1`, through [`configureWorkerQueueSettings(on:)`](../Sources/App/configure.swift). Before any consumer or schedule starts, [`WorkerRuntime`](../Sources/App/Worker/WorkerRuntime.swift) atomically returns abandoned registered model-artifact jobs to waiting while preserving and reporting unknown or malformed entries; failed reconciliation shuts the worker down. After successful reconciliation, `WorkerRuntime` starts consumers for every lane.
 
+## Storm Setup and atmospheric evidence
+
+See [Storm Setup](architecture/storm-setup.md) for Signal's orchestration and viability interpretation, the Anvil computation boundary, canonical ingredient authority and evidence acceptance. [HRRR pressure profiles](hrrr-pressure-profile.md) owns acquisition, exact-cycle terrain-aware profile preparation, validated artifact warming and recovery. The API consumes prepared pressure artifacts; worker preparation and cache reclamation remain separate responsibilities.
+
 ## AirNow dependency visibility
 
 The API records real AirNow fetch outcomes in the singleton
