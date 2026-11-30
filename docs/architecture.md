@@ -60,6 +60,10 @@ check; no ring expansion or broad fallback compensates for boundary misses.
 
 The authenticated development-only `POST /v1/dev/notification-test` endpoint accepts a short-lived synthetic TEST meso through canonical polygon/H3 persistence. With the existing meso rollout gate enabled, acceptance atomically writes the ordinary event-first notification intent; the worker's existing drain handles unfiltered fanout, eligibility, claims, retries, and APNs. The requested `installationId` validates registration and provides correlation only; it neither changes presence nor constrains recipients. The response returns `202`, `status: accepted`, the unique `productID` as test identifier, the requested `installationId`, expiry, and `notificationStatus: pending` (durable intent awaiting worker handoff) or `disabled` (gate off). It does not report queue consumption, APNs acceptance, or device receipt. Reserved synthetic products carry explicit TEST notification copy. The endpoint remains absent outside development and requires its separate enablement and bearer secret; enable the shared rollout gate only in the isolated development deployment. Production enablement remains separately gated.
 
+## NWS alert identity and lifecycle
+
+See [NWS alert identity, lifecycle and coverage](architecture/alert-lifecycle.md) for the canonical series/revision model, reference convergence, ingestion acceptance, lifecycle, client visibility, geographic coverage policy and consistency guarantees. This specification owns NWS weather-event behavior; runtime and delivery mechanics remain here until their dedicated reviews.
+
 ## Delivery pipeline
 
 ```text
@@ -86,7 +90,7 @@ The arrows are distinct boundaries. A durable intent, successful queue enqueue, 
 
 [`IngestNWSAlertsJob.dispatchPendingTargetJobs(...)`](../Sources/App/Jobs/IngestNWSAlertsJob.swift) selects rows without `dispatched`, enqueues `TargetEventRevisionJob`, and then sets `dispatched`, increments `attempt_count`, and records any enqueue error. This outbox represents target-job queue handoff only. A `dispatched` row is not evidence that the target consumer completed; if database update fails after enqueue, a later drain can enqueue the job again.
 
-NWS snapshot advancement locks the series row and invalidates its previous geolocation in the same transaction, including transitions to nil or point geometry. Target workers compute H3 coverage before opening their transaction, then lock the same series row and accept coverage plus notification intent only when the payload revision is still canonical. Series merges never borrow a losing series' coverage. Until current polygon coverage completes, API geometry/H3 and H3 discovery remain empty; existing UGC policies still apply. The send job rechecks canonical revision after eager loading to reject mixed reads across snapshot advancement.
+See [revision-bound coverage and transactional consistency](architecture/alert-lifecycle.md#transactional-consistency-and-recovery) for shared series locking, invalidation on canonical advancement, supported coverage acceptance and mixed-revision send protection. Queue handoff is separate from coverage acceptance.
 
 ### Notification dispatch
 
