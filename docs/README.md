@@ -33,8 +33,8 @@ Verify current behavior against source and tests. Existing documents may require
 - [Release skill](../.agents/skills/arcus-signal-release/SKILL.md): authorized deployment, backup, verification, and recovery safeguards.
 - [NWS ingestion replay](replay-ingest-runbook.md): replay procedures.
 - [Meso notification test runbook](meso-notification-test-runbook.md): controlled notification verification.
-- [SQL queries](Sql/): operational and diagnostic queries; verify applicability before execution.
-- [Postman collection](postman/arcus-signal.postman_collection.json): historical/manual examples; verify against the current API reference before use.
+- [SQL diagnostic guide](Sql/README.md): scoped read-only diagnostics and historical script dispositions.
+- [Postman examples](api-endpoints.md#postman-collection): retained native/exported collections; incomplete legacy coverage.
 - [Audits](audits/): quality, regression, and historical review evidence; not a current contract.
 - [Release notes](../release/CHANGELOG.md): version history.
 
