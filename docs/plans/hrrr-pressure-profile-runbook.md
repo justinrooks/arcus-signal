@@ -1,5 +1,8 @@
 # HRRR Pressure Profile Issue Runbook
 
+> **ARCHIVED: historical evidence, not active guidance.** Historical acquisition and implementation evidence; use current source and specifications rather than the old plan, timings or progress status. Current authority: [HRRR acquisition and profile contract](../hrrr-pressure-profile.md) and [Storm Setup](../architecture/storm-setup.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 **Status:** Active
 **Applies To:** HRRR Pressure Profiles, Anvil, and Storm Setup Ingredient Evidence
 **Project:** Arcus Signal

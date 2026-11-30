@@ -18,7 +18,7 @@ Prompt_Fu owns shared context; Signal owns its local specifications and implemen
 
 - Default to official Vapor documentation and Vapor best practices for feature work, architecture changes, and operational behavior.
 - Keep the two runtime roles separate: thin entrypoints in `Sources/Run` and `Sources/RunWorker`, shared wiring in `Sources/App`. Use protocol-based services for dependency injection and testability (for example, `NWSIngestService`).
-- Only `RunWorker` starts queue consumers and scheduled ingestion. Its HTTP listener is for health and internal/ops endpoints. The API never sends APNs directly; targeting writes durable outbox intents, and delivery remains worker-owned.
+- Only `RunWorker` starts queue consumers and scheduled ingestion. Its HTTP listener serves health only. The API never sends APNs directly; targeting writes durable outbox intents, and delivery remains worker-owned.
 - Prefer idempotent jobs, database-enforced uniqueness, and start/end/error logging. Preserve the per-installation, at-most-one ledger claim boundary and compose candidate-specific notification copy after a successful claim, at send time.
 - Do not introduce server-side latitude/longitude storage unless explicitly requested.
 - Keep environment-driven configuration explicit. Missing `REDIS_URL` or `DATABASE_URL` fails startup outside development/testing. Development/testing may use local Redis and Postgres fallbacks with warnings. See [README](README.md) for configuration and queue tuning defaults.
@@ -49,7 +49,7 @@ swift run RunWorker serve --hostname 0.0.0.0 --port 8081
 swift test
 ```
 
-For broad database-backed validation, point `DATABASE_NAME` or `DATABASE_URL` at a dedicated test database and run `tools/test_lane.sh --full --no-parallel`. Avoid using the shared default `arcus_signal` database for concurrent or repeated full-suite runs. If a test lane stalls, treat it as incomplete, preserve its logs, and inspect PostgreSQL activity (queries and locks) before attributing the stall to a particular test. If PostgreSQL activity cannot be inspected, report that as a diagnostic limitation.
+For broad database-backed validation, point `DATABASE_NAME` or `DATABASE_URL` at a dedicated test database and run `tools/test_lane.sh --full --no-parallel`. Avoid using the shared default `arcus_signal` database for concurrent or repeated full-suite runs. For production bootstrap regressions, satisfy earlier fail-fast prerequisites so the test reaches the intended gate. Timeout tests must exercise the real blocked resource or continuation, not only a cancellation-cooperative sleep. Validate Swift concurrency and native dependencies in the Linux/Docker toolchain as well as the local Apple toolchain; serialize descriptor lifecycle with reads and prefer actor isolation over unchecked sendability. If a test lane stalls, treat it as incomplete, preserve its logs, and inspect PostgreSQL activity (queries and locks) before attributing the stall to a particular test. If PostgreSQL activity cannot be inspected, report that as a diagnostic limitation.
 
 ### Docker Compose
 

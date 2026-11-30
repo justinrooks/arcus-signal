@@ -1,5 +1,8 @@
 # Architectural convergence and production meso runbook
 
+> **ARCHIVED: historical evidence, not active guidance.** Campaign #397 and cutover issue #289 are closed; dated operator evidence below does not establish present deployment state. Operator authority #378 and legacy retirement #387 remain separate open issues at recovery review. Current authority: [installation authority](../device-enrollment.md), [meso rollout](../architecture/mesoscale-discussions.md) and [deployment and recovery](../operations/deployment-and-recovery.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 Status: deployment completed; readiness and rollout acceptance remain incomplete, 2026-10-29. Campaign: [#397](https://github.com/justinrooks/arcus-signal/issues/397). GitHub issue state and native dependencies are authoritative; see the [progress ledger](architectural-convergence-progress.md) for the operator-supplied v1.5.0 deployment evidence and its limits.
 
 ## Outcome and authority

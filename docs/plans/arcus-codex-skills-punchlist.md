@@ -1,5 +1,8 @@
 # Arcus Signal Codex Skills and Script Infrastructure Punchlist
 
+> **ARCHIVED: historical evidence, not active guidance.** Historical capability-design proposal; model routing, paths, skill names and execution stages may be obsolete. Current authority: [Prompt_Fu knowledge index](https://github.com/justinrooks/Prompt_Fu/blob/main/docs/README.md) and [local agent guide](../../AGENTS.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 **Status:** Planned  
 **Project:** Arcus Signal  
 **Purpose:** Build a small, composable set of Arcus-specific Codex skills backed by deterministic repository scripts.  

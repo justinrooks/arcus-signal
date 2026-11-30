@@ -1,5 +1,8 @@
 # Location-Driven Active-Alert Reconciliation Progress
 
+> **ARCHIVED: historical evidence, not active guidance.** Campaign #207 is closed; original issue-by-issue progress is historical. Current authority: [targeting and reconciliation](../architecture/notification-targeting.md) and [delivery](../architecture/notification-delivery.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 ## Overview
 
 Arcus Signal currently discovers notification relevance when an alert revision changes. This campaign adds the inverse discovery path for an installation whose authoritative presence changes, while retaining one server delivery pipeline and one ledger claim boundary.

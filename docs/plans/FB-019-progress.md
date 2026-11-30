@@ -1,5 +1,8 @@
 # FB-019 Progress Log
 
+> **ARCHIVED: historical evidence, not active guidance.** Original feature planning and execution evidence; the referenced local Obsidian brief was unavailable during recovery. Current authority: [installation consent, presence and freshness](../device-enrollment.md) and [notification targeting](../architecture/notification-targeting.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 ## Overview
 
 FB-019 adds a server-owned Location Freshness & Presence Policy for Arcus Signal notification targeting.

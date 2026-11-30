@@ -1,5 +1,8 @@
 # Architectural convergence progress
 
+> **ARCHIVED: historical evidence, not active guidance.** Campaign #397 and cutover issue #289 are closed; dated operator evidence below does not establish present deployment state. Operator authority #378 and legacy retirement #387 remain separate open issues at recovery review. Current authority: [installation authority](../device-enrollment.md), [meso rollout](../architecture/mesoscale-discussions.md) and [deployment and recovery](../operations/deployment-and-recovery.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 Reconciled snapshot: 2026-10-29, after Signal v1.5.0 deployment. Epic: [#397](https://github.com/justinrooks/arcus-signal/issues/397). [Runbook](architectural-convergence-runbook.md). GitHub issues remain authoritative; deployment outcomes below are operator-supplied evidence, with independent source verification identified separately.
 
 ## Original planning context

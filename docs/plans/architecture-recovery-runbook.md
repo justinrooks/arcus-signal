@@ -1,5 +1,8 @@
 # Arcus Signal Architecture Recovery Runbook
 
+> **ARCHIVED: historical evidence, not active guidance.** Campaign #153 is closed; the original findings and progress annotations are historical. Current authority: [Signal documentation index](../README.md) and [runtime architecture](../architecture.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 **Status:** Active
 
 **Applies to:** Behavior-preserving architecture recovery

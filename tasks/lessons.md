@@ -1,5 +1,8 @@
 # Lessons
 
+> **ARCHIVED: historical evidence, not active guidance.** Enduring lessons are consolidated in current local guidance. This is not an active lesson-log workflow. Current authority: [local agent guide](../AGENTS.md), [HRRR profile](../docs/hrrr-pressure-profile.md), [Storm Setup](../docs/architecture/storm-setup.md) and [deployment safeguards](../docs/operations/deployment-and-recovery.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 - Storm Setup must use signed `Int64` H3 cells end-to-end because the rest of the server already stores and reasons about H3 that way.
 - Do not introduce string or hex H3 identifiers in the contract unless the feature explicitly needs a presentation-only layer.
 - When a user corrects a finished slice, update the lesson log immediately so the next issue does not repeat the same mismatch.

@@ -1,5 +1,8 @@
 # Event Cleanup Strategy
 
+> **ARCHIVED: historical evidence, not active guidance.** Superseded proposal. Feed disappearance, exactly-once delivery, terminal timestamps and proposed deletion/retention SQL below are not current guarantees or authorized procedures. Do not execute the proposed deletes. Current authority: [NWS lifecycle and coverage](architecture/alert-lifecycle.md) and [delivery recovery](architecture/notification-delivery.md). Original text below is retained for rationale and evidence, including historical status labels, paths, commands and checklists. Do not resume this campaign or execute its instructions from this record; consult current GitHub issues and applicable guidance. Archival does not close issues or establish deployment.
+
+
 ## Why this exists
 
 Arcus Signal currently has good insert-side discipline and weak exit-side discipline.

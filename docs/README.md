@@ -22,7 +22,7 @@ Signal is the legacy/deprecated Arcus backend. Its local specifications remain a
 | [Storm Setup](architecture/storm-setup.md) | Atmospheric evidence, Anvil integration, canonical ingredients, viability interpretation and confidence. |
 | [HRRR pressure profiles](hrrr-pressure-profile.md) | Source selection, validated acquisition, exact-cycle terrain-aware profile construction, warming, caching and recovery. |
 
-Verify current behavior against source and tests. Existing documents may require reconciliation; historical plans do not override implemented contracts or accepted decisions.
+Verify consequential behavior against current source and tests. Historical plans do not override implemented contracts or accepted decisions.
 
 ## Operation and verification
 
@@ -40,8 +40,14 @@ Verify current behavior against source and tests. Existing documents may require
 
 ## Historical and recovery evidence
 
-[Epics and stories](epics-stories.md), [planning records](plans/), [earlier design plans](superpowers/plans/), [event cleanup proposal](event-cleanup-strategy.md), [journal](../Journal.md), and [lessons](../tasks/lessons.md) are supporting evidence for recovering rationale, acceptance semantics, and operational lessons. Do not treat historical proposals, progress statements, or obsolete mechanisms as current requirements without verification.
+Archived in place, with original contents retained:
 
-GitHub issues and pull requests own implementation scope, execution history, and validation evidence. Source and tests establish implementation evidence; they do not independently establish live production behavior.
+- [Planning campaigns](plans/) and [earlier implementation plans](superpowers/plans/): historical design rationale, decisions and regression evidence; not active agent instructions or progress trackers.
+- [Original epics and stories](epics-stories.md), [event cleanup proposal](event-cleanup-strategy.md), [architecture recovery audit](audits/architecture-recovery-audit.md): earlier designs and point-in-time assessment.
+- [Journal](../Journal.md) and [former lesson log](../tasks/lessons.md): development history. Enduring local lessons are in the current specifications and agent guide.
+
+Recurring [weekly bug scans](audits/weekly-bug-scan.md) and [test-gap audits](audits/weekly-test-gap-audit.md) remain intact. Verify individual findings against the current ref; historical annotations are not proof of current defect status.
+
+GitHub issues and pull requests own implementation scope, execution history, and validation evidence. Source and tests establish implementation evidence; they do not independently establish live production behavior. Closed implementation campaigns do not establish scientific calibration, production cutover or resolution of separate open issues. The original external Obsidian feature briefs were unavailable during recovery; no claim of complete original product-intent verification.
 
 Keep Signal-owned contracts and operational knowledge here, and link to shared knowledge in Prompt_Fu. Successor planning may reference Signal's recovered behavior without prescribing Forge's implementation or asserting an ownership transfer.
