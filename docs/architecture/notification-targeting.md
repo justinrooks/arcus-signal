@@ -71,7 +71,7 @@ All NWS discovery paths converge on one atomic initial delivery claim per (insta
 | Concurrent event and presence discovery | One initial claim for the shared installation/revision; other eligible installations remain independently eligible. |
 | Duplicate handoff or reconciliation execution | Repeated discovery converges on the same claim. |
 
-A reconciliation intent is not a new notification entitlement. An existing initial claim does not establish success, and duplicate producers do not acquire retry ownership. The claim guarantee is not exactly-once APNs delivery. [Delivery mechanics](../architecture.md#candidate-selection-claim-and-apns-delivery) own retry state, ambiguity and external outcomes.
+A reconciliation intent is not a new notification entitlement. An existing initial claim does not establish success, and duplicate producers do not acquire retry ownership. The claim guarantee is not exactly-once APNs delivery. [Delivery mechanics](notification-delivery.md) own retry state, ambiguity and external outcomes.
 
 ## Successor considerations
 

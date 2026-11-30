@@ -102,7 +102,7 @@ Target computation occurs outside the transaction; accepting supported coverage 
 
 Unsupported-point/coverFailure UGC fallback is not covered by the same supported-coverage acceptance transaction: target completion recording and fallback intent creation are separate operations, and delivery depends on downstream canonical revision validation. Do not describe it as atomically accepted coverage. Send jobs recheck the canonical revision after loading coverage to reject mixed-revision reads before claim or APNs. This is not a transaction across external delivery.
 
-The worker attempts target, UGC and H3 outbox handoff independently of incoming data every minute; see [handoff recovery](../architecture.md#independent-nws-handoff-recovery) for limits and failure semantics. Durable intent, successful enqueue, consumer completion and successful APNs are distinct evidence. Recovery is an opportunity for pending handoff, not a guarantee of consumer replay or device delivery. Timing telemetry is diagnostic and must not poison committed coverage/intent acceptance.
+The worker attempts target, UGC and H3 outbox handoff independently of incoming data every minute; see [handoff recovery](notification-delivery.md#independent-nws-handoff-recovery) for limits and failure semantics. Durable intent, successful enqueue, consumer completion and successful APNs are distinct evidence. Recovery is an opportunity for pending handoff, not a guarantee of consumer replay or device delivery. Timing telemetry is diagnostic and must not poison committed coverage/intent acceptance.
 
 ## Successor considerations
 
