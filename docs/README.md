@@ -26,6 +26,8 @@ Verify current behavior against source and tests. Existing documents may require
 
 ## Operation and verification
 
+- [Deployment and recovery](operations/deployment-and-recovery.md): Signal release safeguards, worker maintenance and successor operational principles.
+- [Observability](operations/observability.md): current dashboard and metric semantics, diagnostic security and Forge OpenTelemetry direction.
 - [Repository README](../README.md): local setup, configuration, and release overview.
 - [Agent guide](../AGENTS.md): local working agreements, build/test safeguards, and context discovery.
 - [Release skill](../.agents/skills/arcus-signal-release/SKILL.md): authorized deployment, backup, verification, and recovery safeguards.
