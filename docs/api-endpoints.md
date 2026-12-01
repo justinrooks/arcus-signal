@@ -408,7 +408,7 @@ Also /api alias. Requires development environment, ARCUS_MESO_NOTIFICATION_TEST_
 
 ## Postman collection
 
-Existing [exported collection](postman/arcus-signal.postman_collection.json) and [native collection](../postman/collections/Arcus%20Signal%20API/) are historical/manual examples, not complete current contract coverage. Examples use legacy /api prefixes, older device routes and diagnostics; do not use them as the Forge baseline. The eight current client routes and their negative/acceptance cases need representative coverage in any successor verification. Preserved for Signal maintenance without rebuilding the deprecated API collection. Neither collection establishes complete coverage. Use the current reference and authenticated regression fixtures for verification; no collection execution or rewrite performed.
+The [native collection](../postman/collections/Arcus%20Signal%20API/) and older [native examples](postman/Arcus%20Signal%20API/) are historical/manual examples, not complete current contract coverage. Examples use legacy /api prefixes, older device routes and diagnostics; do not use them as the Forge baseline. The eight current client routes and their negative/acceptance cases need representative coverage in any successor verification. Preserve existing examples for Signal maintenance without rebuilding the deprecated API collection or recreating the obsolete JSON export. Use the current reference and authenticated regression fixtures for verification; no collection execution or rewrite performed.
 
 ## Regression evidence and successor handoff
 
