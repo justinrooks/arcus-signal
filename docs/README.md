@@ -35,7 +35,7 @@ Verify consequential behavior against current source and tests. Historical plans
 - [NWS ingestion replay](replay-ingest-runbook.md): replay procedures.
 - [Meso notification test runbook](meso-notification-test-runbook.md): controlled notification verification.
 - [SQL diagnostic guide](Sql/README.md): scoped read-only diagnostics and historical script dispositions.
-- [Postman examples](api-endpoints.md#postman-collection): retained native/exported collections; incomplete legacy coverage.
+- [Postman examples](api-endpoints.md#postman-collection): retained native collections; incomplete legacy coverage.
 - [Audits](audits/): quality, regression, and historical review evidence; not a current contract.
 - [Release notes](../release/CHANGELOG.md): version history.
 
